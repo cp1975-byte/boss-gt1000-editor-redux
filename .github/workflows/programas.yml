@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   criar:
+    name: criar (${{ matrix.system }})
     strategy:
       fail-fast: false
       matrix:
@@ -104,6 +105,7 @@ jobs:
 
   # Each package is installed by its own system, which also has to find the libraries it asks for.
   instalar:
+    name: instalar (${{ matrix.image }})
     needs: criar
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -115,7 +117,7 @@ jobs:
           - { image: "ubuntu:22.04", install: "apt-get update -q && apt-get install -qy xvfb xauth python3 ./*.deb" }
           - { image: "ubuntu:24.04", install: "apt-get update -q && apt-get install -qy xvfb xauth python3 ./*.deb" }
           - { image: "fedora:latest", install: "dnf install -qy xorg-x11-server-Xvfb xauth python3 ./*.rpm" }
-          - { image: "opensuse/tumbleweed", install: "zypper -nq install --allow-unsigned-rpm xvfb-run xauth python3 ./*.rpm" }
+          - { image: "opensuse/tumbleweed", install: "for i in 1 2 3 4 5; do zypper -nq refresh && break; sleep 60; done; zypper -nq install --allow-unsigned-rpm xvfb-run xauth python3 ./*.rpm" }
           - { image: "archlinux:latest", install: "pacman -Syu --noconfirm xorg-server-xvfb xorg-xauth python && pacman -U --noconfirm ./*.pkg.tar.zst" }
     steps:
       - uses: actions/checkout@v7
