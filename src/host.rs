@@ -515,7 +515,10 @@ pub fn run(Screen(gtk, wk): Screen, ui: &Path, data: &Path, config: PathBuf, sho
         let view = interface_view(&gtk, &wk);
         let shop = shop_view(&gtk, &wk, data);
         let window = (gtk.gtk_window_new)(0);
-        (gtk.gtk_window_set_icon_name)(window, c"audio-x-generic".as_ptr());
+        // Our own icon is there when a package installed it.
+        let own = (gtk.gtk_icon_theme_has_icon)((gtk.gtk_icon_theme_get_default)(), c"estudio-gt".as_ptr()) != 0;
+        let icon = if own { c"estudio-gt" } else { c"audio-x-generic" };
+        (gtk.gtk_window_set_icon_name)(window, icon.as_ptr());
         let overlay = (gtk.gtk_overlay_new)();
         (gtk.gtk_container_add)(overlay, view);
         (gtk.gtk_overlay_add_overlay)(overlay, shop);

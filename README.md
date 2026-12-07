@@ -1,65 +1,68 @@
+**English** · [Português](README.pt.md) · [Español](README.es.md) · [Français](README.fr.md)
+
 # Estúdio GT
 
-Abre o editor da GT-1000 que já tem, em Linux, Windows e Mac.
+Opens the GT-1000 editor you already have, on Linux, Windows and Mac.
 
-O editor oficial para Windows é uma página dentro de um programa. O Estúdio GT lê essa página da
-**sua própria cópia** do editor e faz o resto: a janela, a ligação à pedaleira, os ficheiros, a loja de
-timbres e a conversão de IR. Nada do editor original vem neste projeto.
+The official Windows editor is a web page inside a program. Estúdio GT reads that page from **your own
+copy** of the editor and does the rest: the window, the connection to the unit, files, the tone shop and
+IR conversion. Nothing of the original editor is included in this project.
 
-> Projeto independente, sem ligação à Roland nem à BOSS. Os nomes são dos seus donos. Leia os termos
-> de utilização do editor oficial antes de usar ou partilhar.
+> Independent project, not affiliated with Roland or BOSS. Names belong to their owners. Read the official
+> editor's terms of use before using or sharing this.
 
-## O que é preciso
+## What you need
 
-- O ficheiro `.exe` do editor oficial da GT-1000 **para Windows** (testado com a versão 4.1.1), também
-  em Linux e Mac. É o programa já instalado, não o instalador.
-- A pedaleira ligada por USB. Em Windows, com o controlador (driver) da BOSS.
+- The `.exe` of the official GT-1000 editor **for Windows** (tested with version 4.1.1), on Linux and Mac
+  too. It is the installed program, not the installer.
+- The unit connected by USB. On Windows, with the BOSS driver.
 
-## Instalar
+## Install
 
-Os programas estão em **Releases** ou, para cada alteração, em **Actions → Programas → Artifacts**.
+Download the file for your system from [Releases](../../releases).
 
-| Sistema | O que fazer |
-|---|---|
-| Linux | Extrair e abrir `estudio-gt`. Precisa de GTK 3, WebKitGTK 4.1 e ALSA. |
-| Windows 10 ou 11 | Extrair e abrir `Estudio GT.exe`. Precisa do WebView2, que costuma já vir no Windows. |
-| macOS 11 ou mais recente | Extrair e abrir `Estudio GT.app`. |
+| System | File | What to do |
+|---|---|---|
+| Debian 12, Ubuntu 22.04, Mint 21 or newer | `.deb` | `sudo apt install ./estudio-gt_*.deb` |
+| Fedora | `.rpm` | `sudo dnf install ./estudio-gt-*.rpm` |
+| openSUSE Tumbleweed | `.rpm` | `sudo zypper install --allow-unsigned-rpm ./estudio-gt-*.rpm` |
+| Arch, Manjaro | `.pkg.tar.zst` | `sudo pacman -U estudio-gt-*.pkg.tar.zst` |
+| Other Linux | `linux.tar.gz` | Extract and open `estudio-gt`. Needs GTK 3, WebKitGTK 4.1, ALSA and glibc 2.35. |
+| Windows 10 or 11 | `windows.zip` | Extract and open `Estudio GT.exe`. Needs WebView2, usually already in Windows. |
+| macOS 11 or newer | `mac.zip` | Extract and open `Estudio GT.app`. |
 
-O programa não está assinado, por isso o Windows e o Mac avisam na primeira vez. No Windows: *Mais
-informações → Executar mesmo assim*. No Mac: *Definições do Sistema → Privacidade e segurança → Abrir
-mesmo assim*.
+The Linux files are for 64-bit Intel and AMD computers.
 
-Na primeira vez, o programa procura o editor instalado. Se não o encontrar, pede o ficheiro `.exe`.
+The program isn't signed, so Windows and Mac warn you the first time. On Windows: *More info → Run anyway*.
+On Mac: *System Settings → Privacy & Security → Open Anyway*.
 
-## O que foi testado
+The first time, the program looks for the installed editor. If it doesn't find it, it asks for the `.exe`.
+The program's own few messages are in Portuguese.
+
+## What has been tested
 
 | | Linux | Windows | Mac |
 |---|---|---|---|
-| Ler os patches de uma GT-1000 | sim | ainda não | ainda não |
-| Carregar um IR na GT-1000 | sim | ainda não | ainda não |
-| Abrir a loja de timbres | sim | ainda não | ainda não |
-| Entrar na conta da loja, descarregar e enviar timbres | ainda não | ainda não | ainda não |
-| Gravar um patch na GT-1000 | ainda não | ainda não | ainda não |
+| Opening, files and IR conversion, with an automatic test page | yes | yes | yes |
+| Reading the patches of a GT-1000 | yes | not yet | not yet |
+| Loading an IR into the GT-1000 | yes | not yet | not yet |
+| Opening the tone shop | yes | not yet | not yet |
+| Signing in to the shop, downloading and uploading tones | not yet | not yet | not yet |
+| Writing a patch to the GT-1000 | not yet | not yet | not yet |
 
-Faça uma cópia de segurança da pedaleira antes de gravar nela.
+Back up your unit before writing to it.
 
-## Conversão de IR
+## IR conversion
 
-A GT-1000 não guarda o IR: guarda uma imitação feita com filtros, ressonâncias e ecos. Ao escolher um
-`.wav` há duas maneiras de a fazer:
+The GT-1000 doesn't keep the IR: it keeps an imitation made of filters, resonances and echoes. When you
+choose a `.wav`, there are two ways to make it:
 
-- **Como o original**: o mesmo resultado que o programa do Windows.
-- **Mais fiel**: procura durante mais tempo a imitação mais parecida com o IR.
+- **Como o original** (like the original): the same result as the Windows program.
+- **Mais fiel** (closer): searches for longer for the imitation most like the IR.
 
-Os pormenores estão em [MECHANICS.md](MECHANICS.md).
+Details are in [MECHANICS.md](MECHANICS.md).
 
-## Criar a partir do código
+## Build from source
 
-Com [Rust](https://rustup.rs) instalado: `cargo build --release`. O programa fica em `target/release`.
-`python3 ci/smoke.py target/release/estudio-gt` abre-o com uma página de teste e verifica as respostas.
-
----
-
-*English: runs the Windows GT-1000 editor you already own on Linux, Windows and macOS. It reads the
-interface from your own copy of the official `.exe`; nothing of it is included here. Not affiliated with
-Roland or BOSS.*
+With [Rust](https://rustup.rs) installed: `cargo build --release`. The program is in `target/release`.
+`python3 ci/smoke.py target/release/estudio-gt` opens it with a test page and checks the answers.

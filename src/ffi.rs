@@ -75,6 +75,8 @@ library!(Gtk, "libgtk-3.so.0", "libgtk-3-0", {
     fn gtk_window_set_focus_on_map(Ptr, c_int);
     fn gtk_window_set_geometry_hints(Ptr, Ptr, *const Geometry, c_int);
     fn gtk_window_set_icon_name(Ptr, *const c_char);
+    fn gtk_icon_theme_get_default() -> Ptr;
+    fn gtk_icon_theme_has_icon(Ptr, *const c_char) -> c_int;
     fn gtk_window_move(Ptr, c_int, c_int);
     fn gtk_window_get_position(Ptr, *mut c_int, *mut c_int);
     fn gtk_window_get_size(Ptr, *mut c_int, *mut c_int);

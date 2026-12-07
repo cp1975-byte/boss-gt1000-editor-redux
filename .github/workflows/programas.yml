@@ -20,17 +20,18 @@ jobs:
       matrix:
         include:
           - { system: linux, runner: ubuntu-22.04 }
-          - { system: windows, runner: windows-latest }
+          - { system: windows, runner: windows-latest, flags: -C target-feature=+crt-static }
           - { system: mac, runner: macos-latest }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
+      RUSTFLAGS: ${{ matrix.flags }}
     defaults:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Rust
         run: rustup toolchain install stable --profile minimal && rustup default stable
@@ -40,7 +41,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-0 libasound2 xvfb
 
       - name: Testes
-        run: cargo test --locked
+        run: cargo test --release --locked
 
       - name: Programa (Linux)
         if: matrix.system == 'linux'
@@ -52,8 +53,6 @@ jobs:
 
       - name: Programa (Windows)
         if: matrix.system == 'windows'
-        env:
-          RUSTFLAGS: -C target-feature=+crt-static
         run: |
           cargo build --release --locked
           mkdir -p pronto/estudio-gt
@@ -75,7 +74,7 @@ jobs:
       - name: Licenças e embalagem
         run: |
           PYTHONUTF8=1 $(command -v python3 || echo python) ci/licences.py pronto/estudio-gt/LICENCAS.txt
-          cp README.md pronto/estudio-gt/LEIA-ME.md
+          cp README*.md pronto/estudio-gt/
           cd pronto
           case ${{ matrix.system }} in
             linux) tar czf estudio-gt-linux.tar.gz estudio-gt ;;
@@ -83,23 +82,73 @@ jobs:
             mac) ditto -c -k estudio-gt estudio-gt-mac.zip ;;
           esac
 
-      - uses: actions/upload-artifact@v4
+      - name: Pacotes .deb, .rpm e pacman
+        if: matrix.system == 'linux'
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPOSITORY: ${{ github.repository }}
+          NFPM: nfpm_2.49.0_Linux_x86_64.tar.gz
+          NFPM_SHA256: 2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7
+        run: |
+          curl -fsSLO "https://github.com/goreleaser/nfpm/releases/download/v2.49.0/$NFPM"
+          echo "$NFPM_SHA256  $NFPM" | sha256sum -c
+          tar xzf "$NFPM" -C "$RUNNER_TEMP" nfpm
+          export VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          for kind in deb rpm archlinux; do "$RUNNER_TEMP/nfpm" package -f linux/nfpm.yaml -p $kind -t pronto/; done
+
+      - uses: actions/upload-artifact@v7
         with:
           name: estudio-gt-${{ matrix.system }}
-          path: pronto/estudio-gt-*.*
+          path: pronto/estudio-gt?*.*
           if-no-files-found: error
+
+  # Each package is installed by its own system, which also has to find the libraries it asks for.
+  instalar:
+    needs: criar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: "debian:12", install: "apt-get update -q && apt-get install -qy xvfb xauth python3 ./*.deb" }
+          - { image: "ubuntu:22.04", install: "apt-get update -q && apt-get install -qy xvfb xauth python3 ./*.deb" }
+          - { image: "ubuntu:24.04", install: "apt-get update -q && apt-get install -qy xvfb xauth python3 ./*.deb" }
+          - { image: "fedora:latest", install: "dnf install -qy xorg-x11-server-Xvfb xauth python3 ./*.rpm" }
+          - { image: "opensuse/tumbleweed", install: "zypper -nq install --allow-unsigned-rpm xvfb-run xauth python3 ./*.rpm" }
+          - { image: "archlinux:latest", install: "pacman -Syu --noconfirm xorg-server-xvfb xorg-xauth python && pacman -U --noconfirm ./*.pkg.tar.zst" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: estudio-gt-linux
+      - name: Instalar e testar
+        env:
+          DEBIAN_FRONTEND: noninteractive
+          INSTALL: ${{ matrix.install }}
+        run: >
+          docker run --rm --shm-size=1g -e DEBIAN_FRONTEND -e LC_ALL=C.UTF-8 -v "$PWD:/project" -w /project "${{ matrix.image }}"
+          sh -ec "$INSTALL; test -f /usr/share/applications/estudio-gt.desktop; xvfb-run -a python3 ci/smoke.py /usr/bin/estudio-gt"
 
   publicar:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: criar
+    needs: [criar, instalar]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" estudio-gt-* --title "Estúdio GT $GITHUB_REF_NAME" --notes "Descarregue o ficheiro do seu sistema. As instruções estão na página do projeto."
+      - run: gh release create "$GITHUB_REF_NAME" estudio-gt* --title "Estúdio GT $GITHUB_REF_NAME" --notes "$NOTES"
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          NOTES: |
+            **English:** download the file for your system. Instructions are on the [project page](https://github.com/${{ github.repository }}#install).
+
+            **Português:** descarregue o ficheiro do seu sistema. As instruções estão na [página do projeto](https://github.com/${{ github.repository }}/blob/main/README.pt.md#instalar).
+
+            **Español:** descargue el archivo de su sistema. Las instrucciones están en la [página del proyecto](https://github.com/${{ github.repository }}/blob/main/README.es.md#instalar).
+
+            **Français :** téléchargez le fichier de votre système. Les instructions sont sur la [page du projet](https://github.com/${{ github.repository }}/blob/main/README.fr.md#installer).
