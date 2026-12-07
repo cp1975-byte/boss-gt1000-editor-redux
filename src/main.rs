@@ -17,7 +17,7 @@ mod single;
 
 use std::path::{Path, PathBuf};
 
-const USAGE: &str = "Uso: estudio-gt [--program <editor.exe>] [--screenshot <imagem.png>] [--convert-ir <som.wav> <saida.bin>]";
+const USAGE: &str = "Usage: estudio-gt [--program <editor.exe>] [--screenshot <image.png>] [--convert-ir <sound.wav> <output.bin>]";
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -45,7 +45,7 @@ fn main() {
     let screen = host::prepare().unwrap_or_else(|e| fail(&e));
     for d in [&data, &config] {
         if let Err(e) = std::fs::create_dir_all(d) {
-            fail(&format!("Não consegui criar {}: {e}", d.display()));
+            fail(&format!("Couldn't create {}: {e}", d.display()));
         }
     }
     let ui = interface(&screen, &data, program, shot.is_some());
@@ -69,14 +69,14 @@ fn interface(screen: &host::Screen, data: &Path, program: Option<PathBuf>, quiet
         return ui;
     }
     if quiet {
-        fail("Não encontrei o editor instalado no Windows.");
+        fail("Couldn't find the editor installed on Windows.");
     }
-    let mut reason = "Não encontrei o editor.".to_string();
+    let mut reason = "Couldn't find the editor.".to_string();
     loop {
         let Some(exe) = host::ask_for_program(screen, &reason) else { std::process::exit(1) };
         match bundle::install(data, &exe) {
             Ok(ui) => return ui,
-            Err(e) => reason = format!("Não deu: {e}."),
+            Err(e) => reason = format!("That didn't work: {e}."),
         }
     }
 }

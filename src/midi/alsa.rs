@@ -57,7 +57,7 @@ struct Handle(Ptr);
 unsafe impl Send for Handle {}
 
 unsafe fn open(address: &str, stream: i32) -> Result<Handle, String> {
-    let a = alsa().ok_or("sem ALSA")?;
+    let a = alsa().ok_or("no ALSA")?;
     let mut h: Ptr = std::ptr::null_mut();
     let name = cs(address);
     let none = std::ptr::null_mut();

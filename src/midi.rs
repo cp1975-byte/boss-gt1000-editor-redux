@@ -109,7 +109,7 @@ impl Midi {
     pub fn connect(&mut self, input: bool, endpoint: &str) {
         let uid = uid(endpoint);
         if if input { self.inputs.contains_key(&uid) } else { self.outputs.contains_key(&uid) } { return; }
-        let port = system::ports(input).into_iter().find(|p| p.name == uid).ok_or("a porta já não existe".to_string());
+        let port = system::ports(input).into_iter().find(|p| p.name == uid).ok_or("the port is gone".to_string());
         let emit = self.emit.clone();
         let opened = port.and_then(|p| if input {
             system::open_input(&p, emit).map(|i| { self.inputs.insert(uid.clone(), i); })

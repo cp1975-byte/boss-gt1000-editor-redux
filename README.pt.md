@@ -38,7 +38,7 @@ informações → Executar mesmo assim*. No Mac: *Definições do Sistema → Pr
 assim*.
 
 Na primeira vez, o programa procura o editor instalado. Se não o encontrar, pede o ficheiro `.exe`.
-As poucas mensagens do próprio programa estão em português.
+As poucas mensagens do próprio programa estão em inglês.
 
 ## O que foi testado
 
@@ -58,8 +58,8 @@ Faça uma cópia de segurança da pedaleira antes de gravar nela.
 A GT-1000 não guarda o IR: guarda uma imitação feita com filtros, ressonâncias e ecos. Ao escolher um
 `.wav` há duas maneiras de a fazer:
 
-- **Como o original**: o mesmo resultado que o programa do Windows.
-- **Mais fiel**: procura durante mais tempo a imitação mais parecida com o IR.
+- **Like the original** (como o original): o mesmo resultado que o programa do Windows.
+- **Closer** (mais fiel): procura durante mais tempo a imitação mais parecida com o IR.
 
 Os pormenores estão em [MECHANICS.md](MECHANICS.md) (em inglês).
 

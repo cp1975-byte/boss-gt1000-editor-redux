@@ -50,7 +50,7 @@ fn resource<'a>(d: &'a [u8], kind: &str, name: &str) -> Option<&'a [u8]> {
 
 /// Unpacks a ZIP's files under `PREFIX` into `to`. Refuses names that would leave the folder.
 fn unzip(z: &[u8], to: &Path) -> Result<usize, String> {
-    let bad = || "a interface dentro do programa está danificada".to_string();
+    let bad = || "the interface inside the program is damaged".to_string();
     let end = (0..z.len().saturating_sub(21)).rev().find(|&i| &z[i..i + 4] == b"PK\x05\x06").ok_or_else(bad)?;
     let count = u16le(z, end + 10).ok_or_else(bad)?;
     let mut at = u32le(z, end + 16).ok_or_else(bad)?;
@@ -75,7 +75,7 @@ fn unzip(z: &[u8], to: &Path) -> Result<usize, String> {
         }
         if out.len() != size { return Err(bad()); }
         let path = to.join(rel);
-        fs::create_dir_all(path.parent().unwrap()).and_then(|_| fs::write(&path, out)).map_err(|e| format!("não consegui guardar a interface: {e}"))?;
+        fs::create_dir_all(path.parent().unwrap()).and_then(|_| fs::write(&path, out)).map_err(|e| format!("couldn't save the interface: {e}"))?;
         written += 1;
     }
     Ok(written)
@@ -135,12 +135,12 @@ pub fn is_newer(data: &Path, exe: &Path) -> bool {
 
 /// Unpacks the interface of `exe`, replacing an older one only once the new one is complete.
 pub fn install(data: &Path, exe: &Path) -> Result<PathBuf, String> {
-    let bytes = fs::read(exe).map_err(|e| format!("não consegui ler o programa instalado: {e}"))?;
-    let zip = resource(&bytes, RESOURCE_TYPE, RESOURCE_NAME).ok_or("este ficheiro não é o editor da GT-1000 para Windows")?;
+    let bytes = fs::read(exe).map_err(|e| format!("couldn't read the installed program: {e}"))?;
+    let zip = resource(&bytes, RESOURCE_TYPE, RESOURCE_NAME).ok_or("this file isn't the GT-1000 editor for Windows")?;
     let (dir, fresh, old) = (data.join("ui"), data.join("ui.new"), data.join("ui.old"));
     let _ = fs::remove_dir_all(&fresh);
     unzip(zip, &fresh)?;
-    if !fresh.join("index.html").is_file() { return Err("o programa instalado não tem a interface esperada".into()); }
+    if !fresh.join("index.html").is_file() { return Err("the installed program doesn't have the expected interface".into()); }
     let _ = fs::remove_dir_all(&old);
     if dir.exists() { fs::rename(&dir, &old).map_err(|e| e.to_string())?; }
     fs::rename(&fresh, &dir).map_err(|e| e.to_string())?;

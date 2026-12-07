@@ -73,7 +73,7 @@ jobs:
 
       - name: Licenças e embalagem
         run: |
-          PYTHONUTF8=1 $(command -v python3 || echo python) ci/licences.py pronto/estudio-gt/LICENCAS.txt
+          PYTHONUTF8=1 $(command -v python3 || echo python) ci/licences.py pronto/estudio-gt/LICENSES.txt
           cp README*.md pronto/estudio-gt/
           cd pronto
           case ${{ matrix.system }} in

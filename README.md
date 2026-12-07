@@ -37,7 +37,6 @@ The program isn't signed, so Windows and Mac warn you the first time. On Windows
 On Mac: *System Settings → Privacy & Security → Open Anyway*.
 
 The first time, the program looks for the installed editor. If it doesn't find it, it asks for the `.exe`.
-The program's own few messages are in Portuguese.
 
 ## What has been tested
 
@@ -57,8 +56,8 @@ Back up your unit before writing to it.
 The GT-1000 doesn't keep the IR: it keeps an imitation made of filters, resonances and echoes. When you
 choose a `.wav`, there are two ways to make it:
 
-- **Como o original** (like the original): the same result as the Windows program.
-- **Mais fiel** (closer): searches for longer for the imitation most like the IR.
+- **Like the original**: the same result as the Windows program.
+- **Closer**: searches for longer for the imitation most like the IR.
 
 Details are in [MECHANICS.md](MECHANICS.md).
 

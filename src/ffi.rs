@@ -15,7 +15,7 @@ unsafe fn open(name: &str, package: &str) -> Result<Ptr, String> {
     let c = CString::new(name).unwrap();
     let lib = dlopen(c.as_ptr(), 2 | 0x100); // RTLD_NOW | RTLD_GLOBAL
     if lib.is_null() {
-        Err(format!("Falta a biblioteca {name}. Instale o pacote «{package}» e volte a abrir."))
+        Err(format!("The library {name} is missing. Install the package \"{package}\" and open this again."))
     } else {
         Ok(lib)
     }
@@ -34,7 +34,7 @@ macro_rules! library {
                     let find = |n: &str| -> Result<Ptr, String> {
                         let c = CString::new(n).unwrap();
                         let p = dlsym(lib, c.as_ptr());
-                        if p.is_null() { Err(format!("A biblioteca {} é demasiado antiga (falta {n}).", $file)) } else { Ok(p) }
+                        if p.is_null() { Err(format!("The library {} is too old ({n} is missing).", $file)) } else { Ok(p) }
                     };
                     Ok(Self {
                         $( $f: std::mem::transmute::<Ptr, unsafe extern "C" fn($($t),*) $(-> $r)?>(find(stringify!($f))?), )*

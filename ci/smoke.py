@@ -42,16 +42,16 @@ def main():
         try:
             ended = subprocess.run([program, "--program", str(exe)], env=env, timeout=120).returncode
         except subprocess.TimeoutExpired:
-            ended = "não terminou"
+            ended = "didn't finish"
         kept = {p.stem: p.read_text("utf-8") for p in temp.rglob("library/*.txt")}
         report = json.loads(kept.get("report") or "{}")
-        print("eventos:", kept.get("heard", "").replace("\f", " | "))
+        print("events:", kept.get("heard", "").replace("\f", " | "))
         for name, good in report.items():
-            print("ok  " if good else "MAL ", name)
+            print("ok  " if good else "BAD ", name)
         place = [p for p in temp.rglob("window.json")]
-        print("saída:", ended, "· posição guardada:", bool(place))
+        print("exit:", ended, "· window place saved:", bool(place))
         if not (report and all(report.values()) and ended == 0 and place):
-            sys.exit("O teste falhou.")
+            sys.exit("The test failed.")
 
 
 main()

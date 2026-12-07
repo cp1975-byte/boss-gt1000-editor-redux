@@ -104,7 +104,7 @@ impl Host {
             Task::Open(types) => (false, types.clone()),
             Task::Save(_, ext) => (true, vec![ext.clone()]),
         };
-        let title = cs(if save { "Guardar como" } else { "Abrir" });
+        let title = cs(if save { "Save as" } else { "Open" });
         let d = (g.gtk_file_chooser_native_new)(title.as_ptr(), self.window, save as c_int, null(), null());
         add_filter(g, d, &types);
         let memory = self.config.join("last-folder");
@@ -137,16 +137,16 @@ impl Host {
         const CLOSER: c_int = 2;
         let g = &self.gtk;
         let d = (g.gtk_dialog_new)();
-        (g.gtk_window_set_title)(d, c"Converter IR".as_ptr());
+        (g.gtk_window_set_title)(d, c"Convert IR".as_ptr());
         (g.gtk_window_set_transient_for)(d, self.window);
         (g.gtk_window_set_modal)(d, 1);
         (g.gtk_window_set_resizable)(d, 0);
-        let words = c"A GT-1000 não guarda o IR: guarda uma imitação dele.\n\n\u{2022} Mais fiel: procura durante mais tempo a imitação mais parecida com o IR.\n\u{2022} Como o original: o mesmo resultado que o programa do Windows.";
+        let words = c"The GT-1000 doesn't keep the IR: it keeps an imitation of it.\n\n\u{2022} Closer: searches for longer for the imitation most like the IR.\n\u{2022} Like the original: the same result as the Windows program.";
         let label = (g.gtk_label_new)(words.as_ptr());
         (g.gtk_container_set_border_width)((g.gtk_dialog_get_content_area)(d), 18);
         (g.gtk_container_add)((g.gtk_dialog_get_content_area)(d), label);
-        (g.gtk_dialog_add_button)(d, c"Como o original".as_ptr(), ORIGINAL);
-        (g.gtk_dialog_add_button)(d, c"Mais fiel".as_ptr(), CLOSER);
+        (g.gtk_dialog_add_button)(d, c"Like the original".as_ptr(), ORIGINAL);
+        (g.gtk_dialog_add_button)(d, c"Closer".as_ptr(), CLOSER);
         (g.gtk_dialog_set_default_response)(d, CLOSER);
         (g.gtk_widget_show_all)(d);
         let answer = (g.gtk_dialog_run)(d);
@@ -346,7 +346,7 @@ unsafe extern "C" fn on_shop_failed(_: Ptr, _: c_int, uri: *const c_char, error:
     if domain.to_lowercase().contains("policy") || domain.to_lowercase().contains("webkit") && code == CANCELLED {
         return 1;
     }
-    eprintln!("loja: {} ({domain} {code}) {}", text((*error).message), text(uri));
+    eprintln!("shop: {} ({domain} {code}) {}", text((*error).message), text(uri));
     shop_notice(match domain.as_str() {
         "g-io-error-quark" if code == G_IO_TIMED_OUT => TIMED_OUT,
         "g-tls-error-quark" => UNKNOWN_ERROR,
@@ -397,7 +397,7 @@ unsafe extern "C" fn on_tick(_: Ptr) -> c_int {
     let file = cs(&path.to_string_lossy());
     let saved = !picture.is_null() && (g.gdk_pixbuf_savev)(picture, file.as_ptr(), c"png".as_ptr(), null_mut(), null_mut(), null_mut()) != 0;
     if !saved {
-        eprintln!("não consegui guardar a imagem da janela");
+        eprintln!("couldn't save the picture of the window");
         h.status.set(1);
     }
     on_close(null_mut(), null_mut(), null_mut());
@@ -420,7 +420,7 @@ pub fn bring_to_front() {
 /// Asks where the installed Windows program is.
 pub fn ask_for_program(Screen(g, _): &Screen, reason: &str) -> Option<PathBuf> {
     unsafe {
-        let title = cs(&format!("{reason} Escolha o ficheiro .exe do editor instalado no Windows"));
+        let title = cs(&format!("{reason} Choose the .exe of the editor installed on Windows"));
         let d = (g.gtk_file_chooser_native_new)(title.as_ptr(), null_mut(), 0, null(), null());
         add_filter(g, d, &["exe".into()]);
         picked(g, d)
@@ -503,7 +503,7 @@ pub fn prepare() -> Result<Screen, String> {
     unsafe {
         (gtk.g_set_prgname)(c"estudio-gt".as_ptr());
         if (gtk.gtk_init_check)(null_mut(), null_mut()) == 0 {
-            return Err("Não há um ambiente gráfico onde abrir a janela.".into());
+            return Err("There is no graphical desktop to open the window on.".into());
         }
     }
     Ok(Screen(gtk, wk))

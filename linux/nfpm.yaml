@@ -1,6 +1,6 @@
 # The .deb, .rpm and pacman packages. Run from the project folder after `cargo build --release`:
 #   VERSION=0.1.0 OWNER=you REPOSITORY=you/project nfpm package -f linux/nfpm.yaml -p deb -t .
-# It expects the program, LICENCAS.txt and the program's page in pronto/estudio-gt.
+# It expects the program, LICENSES.txt and the program's page in pronto/estudio-gt.
 name: estudio-gt
 arch: amd64
 version: ${VERSION}
@@ -18,7 +18,7 @@ contents:
   - { src: linux/estudio-gt.desktop, dst: /usr/share/applications/estudio-gt.desktop, file_info: { mode: 0644 } }
   - { src: linux/estudio-gt.svg, dst: /usr/share/icons/hicolor/scalable/apps/estudio-gt.svg, file_info: { mode: 0644 } }
   - { src: "README*.md", dst: /usr/share/doc/estudio-gt/, file_info: { mode: 0644 } }
-  - { src: pronto/estudio-gt/LICENCAS.txt, dst: /usr/share/licenses/estudio-gt/LICENCAS.txt, file_info: { mode: 0644 } }
+  - { src: pronto/estudio-gt/LICENSES.txt, dst: /usr/share/licenses/estudio-gt/LICENSES.txt, file_info: { mode: 0644 } }
 # The libraries are opened while the program runs, so no tool can find these by itself.
 overrides:
   deb:

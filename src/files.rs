@@ -120,7 +120,7 @@ pub fn write(path: &str, data: &[u8], append: bool) -> Result<(), String> {
 }
 
 pub fn write_data(path: &str, data: &str, append: bool) -> Result<(), String> {
-    write(path, &unhex(data).ok_or("dados inválidos")?, append)
+    write(path, &unhex(data).ok_or("invalid data")?, append)
 }
 
 /// `name` with extension `.ext`, unless it already ends in it.

@@ -177,7 +177,7 @@ impl Calls {
             "btx_hide" => shell.shop(Shop::Hide),
             "btx_openPage" if a.starts_with("https://") => shell.shop(Shop::Open(a.into())),
             "btx_sendMsgToBTX" => shell.shop(Shop::Run(format!("window.onSendMsgToBTX({})", literal(&json!(a))))),
-            other => eprintln!("pedido desconhecido da interface: {other}"),
+            other => eprintln!("unknown call from the interface: {other}"),
         }
         Reply::Nothing
     }

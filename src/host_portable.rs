@@ -90,7 +90,7 @@ pub fn bring_to_front() {
 
 /// Asks where the installed Windows program is.
 pub fn ask_for_program(_: &Screen, reason: &str) -> Option<PathBuf> {
-    let title = format!("{reason} Escolha o ficheiro .exe do editor para Windows");
+    let title = format!("{reason} Choose the .exe of the editor for Windows");
     // Some systems show no title on a file dialog, so it is said first.
     rfd::MessageDialog::new().set_title("Estúdio GT").set_description(&title).show();
     rfd::FileDialog::new().set_title(&title).add_filter("*.exe", &["exe"]).pick_file()
@@ -153,7 +153,7 @@ fn open_outside(what: &str) {
         std::process::Command::new("open")
     };
     if let Err(e) = open.arg(what).spawn() {
-        eprintln!("não consegui abrir {what}: {e}");
+        eprintln!("couldn't open {what}: {e}");
     }
 }
 
@@ -322,18 +322,18 @@ fn choose(window: &Window, calls: &Calls, live: &Live, config: &Path, task: &Tas
 /// closed the question.
 fn ask_how_to_convert(window: &Window) -> Option<bool> {
     use rfd::{MessageButtons, MessageDialogResult};
-    const CLOSER: &str = "Mais fiel";
-    const ORIGINAL: &str = "Como o original";
-    let words = "A GT-1000 não guarda o IR: guarda uma imitação dele.\n\n\
-        \u{2022} Mais fiel: procura durante mais tempo a imitação mais parecida com o IR.\n\
-        \u{2022} Como o original: o mesmo resultado que o programa do Windows.";
+    const CLOSER: &str = "Closer";
+    const ORIGINAL: &str = "Like the original";
+    let words = "The GT-1000 doesn't keep the IR: it keeps an imitation of it.\n\n\
+        \u{2022} Closer: searches for longer for the imitation most like the IR.\n\
+        \u{2022} Like the original: the same result as the Windows program.";
     // Windows has fixed names for these buttons.
     let (words, buttons) = if cfg!(windows) {
-        (format!("{words}\n\nQuer a conversão mais fiel?\nSim: mais fiel. Não: como o original."), MessageButtons::YesNoCancel)
+        (format!("{words}\n\nUse the closer conversion?\nYes: closer. No: like the original."), MessageButtons::YesNoCancel)
     } else {
-        (words.to_string(), MessageButtons::YesNoCancelCustom(CLOSER.into(), ORIGINAL.into(), "Cancelar".into()))
+        (words.to_string(), MessageButtons::YesNoCancelCustom(CLOSER.into(), ORIGINAL.into(), "Cancel".into()))
     };
-    match rfd::MessageDialog::new().set_parent(window).set_title("Converter IR").set_description(words).set_buttons(buttons).show() {
+    match rfd::MessageDialog::new().set_parent(window).set_title("Convert IR").set_description(words).set_buttons(buttons).show() {
         MessageDialogResult::Yes => Some(true),
         MessageDialogResult::No => Some(false),
         MessageDialogResult::Custom(s) if s == CLOSER => Some(true),
@@ -392,11 +392,11 @@ fn menu() -> Option<muda::Menu> {
     use muda::{Menu, MenuEvent, MenuItem, PredefinedMenuItem as Item, Submenu};
     let menu = Menu::new();
     // The only item of our own. The system's would end the program without telling the unit.
-    let quit = MenuItem::new("Terminar", true, Some(Accelerator::new(Modifiers::META, Code::KeyQ)));
+    let quit = MenuItem::new("Quit", true, Some(Accelerator::new(Modifiers::META, Code::KeyQ)));
     MenuEvent::set_event_handler(Some(Arc::new(|_| soon(Act::Close))));
     let app = Submenu::with_items("Estúdio GT", true, &[&Item::hide(None), &Item::separator(), &quit]).ok()?;
     let edit = Submenu::with_items(
-        "Editar",
+        "Edit",
         true,
         &[&Item::undo(None), &Item::redo(None), &Item::separator(), &Item::cut(None), &Item::copy(None), &Item::paste(None), &Item::select_all(None)],
     )
@@ -417,13 +417,13 @@ pub fn prepare() -> Result<Screen, String> {
 
 pub fn run(Screen(events): Screen, ui: &Path, data: &Path, config: PathBuf, shot: Option<PathBuf>) -> Result<i32, String> {
     if shot.is_some() {
-        return Err("--screenshot só existe em Linux.".into());
+        return Err("--screenshot only works on Linux.".into());
     }
     let window = open_window(&events, &load_place(&config))?;
     let calls = Arc::new(Calls::new(&config));
     let live = Arc::new(Live::default());
     let mut web = WebContext::new(Some(data.join("browser")));
-    let failed = |e: wry::Error| format!("Não consegui abrir a janela do editor: {e}");
+    let failed = |e: wry::Error| format!("Couldn't open the editor's window: {e}");
     let view = interface_view(&window, &mut web, calls.clone(), live.clone(), ui.to_path_buf()).map_err(failed)?;
     let shop = shop_view(&window, &mut web).map_err(failed)?;
     #[cfg(target_os = "macos")]
@@ -474,7 +474,7 @@ pub fn run(Screen(events): Screen, ui: &Path, data: &Path, config: PathBuf, shot
                         }
                     };
                     if let Err(e) = done {
-                        eprintln!("loja: {e}");
+                        eprintln!("shop: {e}");
                     }
                 }
                 Act::Close if live.started.load(Relaxed) && !leaving => {

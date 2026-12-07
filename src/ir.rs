@@ -761,8 +761,8 @@ impl Converter {
 /// For the command line: the same conversion, waited for.
 pub fn convert_file(input: &Path, output: &Path) -> Result<(), String> {
     let data = convert(&Job::default(), input).map_err(|e| match e {
-        Refused::NotFound => format!("Não consegui ler {}.", input.display()),
-        _ => "Este ficheiro de som não serve: tem de ser .wav de 8, 16, 24 ou 32 bits, mono ou estéreo.".to_string(),
+        Refused::NotFound => format!("Couldn't read {}.", input.display()),
+        _ => "This sound file can't be used: it must be an 8, 16, 24 or 32-bit .wav, mono or stereo.".to_string(),
     })?;
     crate::files::replace(output, &data).map_err(|e| e.to_string())
 }

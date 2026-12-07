@@ -34,7 +34,7 @@ pub struct Input {
 
 pub fn open_input(port: &Port, emit: Emit) -> Result<Input, String> {
     let midi = MidiInput::new(NAME).map_err(|e| e.to_string())?;
-    let found = midi.find_port_by_id(&port.address).ok_or("a porta já não existe")?;
+    let found = midi.find_port_by_id(&port.address).ok_or("the port is gone")?;
     let started = Instant::now();
     let (mut splitter, mut out) = (Splitter::default(), Vec::new());
     let heard = move |_, bytes: &[u8], _: &mut ()| {
@@ -62,7 +62,7 @@ impl Drop for Output {
 
 pub fn open_output(port: &Port, emit: Emit) -> Result<Output, String> {
     let midi = MidiOutput::new(NAME).map_err(|e| e.to_string())?;
-    let found = midi.find_port_by_id(&port.address).ok_or("a porta já não existe")?;
+    let found = midi.find_port_by_id(&port.address).ok_or("the port is gone")?;
     let mut open = midi.connect(&found, NAME).map_err(|e| e.to_string())?;
     let (queue, waiting) = channel::<Vec<u8>>();
     let thread = spawn(move || {
