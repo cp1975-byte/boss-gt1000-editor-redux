@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Teste</title>
+<script src="js/part%20two.js"></script>
+<body style="background:#234;color:#fff;font:20px sans-serif">
+<script>
+// A stand-in for the editor's interface: makes the calls it makes and saves what came back.
+// smoke.py reads the report. Nothing here comes from the real interface.
+var report = {}, heard = [];
+function call(name) {
+    var args = Array.prototype.slice.call(arguments, 1).map(encodeURIComponent);
+    return prompt(['$$' + name].concat(args).join('\f'));
+}
+function wait(test, then) {
+    var end = Date.now() + 20000;
+    (function look() {
+        if (test() || Date.now() > end) then(); else setTimeout(look, 50);
+    })();
+}
+function has(start) { return heard.some(function (e) { return e.indexOf(start) === 0; }); }
+window.$event = { dispatch: function (e) { heard.push(e); } };
+
+window.onload = function () {
+    report.bridge = !!window.$$prompt && navigator.userAgent.indexOf('roland.quattro') > 0;
+    report.second_file = window.partTwo === 2;
+    report.size = innerWidth > 300 && innerHeight > 300;
+    call('app_storage2', 'a/b', 'olá   🎸 "%"');
+    report.storage = call('app_storage2', 'a/b') === 'solá   🎸 "%"';
+    var temp = call('fs_path', 'temporary').slice(1);
+    report.folder = temp.slice(-1) === call('fs_separator').slice(1) && call('fs_path', 'documents').length > 3;
+    // A click in a recording: 48 kHz, one channel, 16 bits, 2048 samples.
+    var wav = '524946462410000057415645666D74201000000001000100' + '80BB000000770100' + '02001000' + '6461746100100000' + 'FF7F' + new Array(2048).join('0000');
+    report.write = call('fs_writeData', temp + 'í.wav', wav) === 'v';
+    report.read = call('fs_readData', temp + 'í.wav') === 's' + wav;
+    report.missing = call('fs_readString', temp + 'none').charAt(0) === '!';
+    report.ports = Array.isArray(JSON.parse(call('midi_inendpoints').slice(1))) && Array.isArray(JSON.parse(call('midi_outendpoints').slice(1)));
+    var outside = new XMLHttpRequest();
+    outside.open('GET', '/%2e%2e/ui.source', false);
+    try { outside.send(); } catch (e) {}
+    report.stays_inside = outside.status !== 200;
+
+    // A page from elsewhere must not be able to make calls.
+    var frame = document.createElement('iframe');
+    frame.sandbox = 'allow-scripts';
+    frame.srcdoc = '<script>fetch(' + JSON.stringify(new URL('/$call', location.href).href) +
+        ', {method: "POST", body: "$$app_storage2\\fstranger\\f1", mode: "no-cors"})<\/script>';
+    document.body.appendChild(frame);
+
+    report.quiet_before_start = heard.length === 0;
+    call('app_startevent', 'true');
+    call('app_control', 'wavstat:' + JSON.stringify({ path: temp + 'í.wav' }));
+    wait(function () { return has('app\fcommand\fwavstat'); }, function () {
+        report.events = has('app\fcommand\fwavstat');
+        call('app_control', 'convert:' + JSON.stringify({ path: temp + 'í.wav' }));
+        wait(function () { return has('app\fcommand\fconvert'); }, function () {
+            report.convert = has('app\fcommand\fconvert');
+            report.refuses_strangers = call('app_storage2', 'stranger') === 's';
+            document.body.append(JSON.stringify(report));
+            call('app_storage2', 'heard', heard.join('\n'));
+            call('app_storage2', 'report', JSON.stringify(report));
+            setTimeout(function () { call('app_exit'); }, 1000);
+        });
+    });
+};
+</script>

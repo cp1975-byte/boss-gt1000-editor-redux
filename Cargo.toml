@@ -1,0 +1,29 @@
+[package]
+name = "estudio-gt"
+version = "0.1.0"
+edition = "2021"
+description = "Runs the GT-1000 editor you already own on Linux, Windows and macOS."
+
+[dependencies]
+flate2 = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+
+# Linux opens the system's own GTK, WebKit and ALSA at run time instead (src/ffi.rs).
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+dirs = "7"
+midir = "0.11"
+rfd = "0.18"
+tao = "0.38"
+wry = "0.58"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+muda = "0.22"
+
+# The IR fit is a large numeric search, so it needs optimisation even in everyday builds.
+[profile.dev]
+opt-level = 3
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+opt-level = 3

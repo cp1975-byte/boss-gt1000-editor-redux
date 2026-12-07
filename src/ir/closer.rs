@@ -1,0 +1,310 @@
+//! Goes on from the original's result to settings that sound closer to the recording. This is
+//! this host's own method; the original has nothing like it.
+//!
+//! What goes to the unit keeps the original's form: the same parts, settings inside the ranges
+//! the original searches, echoes only at the places it uses. The differences are that closeness
+//! is judged in proportion to how loud each pitch is, at pitches spread evenly by ear, and that
+//! echoes and resonance levels are worked out together for each choice of settings.
+
+use super::*;
+
+/// Pitches compared, evenly spread by ear between these two (Hz).
+const PITCHES: usize = 500;
+const LOWEST: f64 = 40.0;
+const HIGHEST: f64 = 20000.0;
+/// Pitches quieter than the loudest by more than this many dB count less and less.
+const QUIET: f64 = 15.0;
+/// Places an echo may have, and those plus the four resonances.
+const PLACES: usize = ECHO_SPAN.div_ceil(ECHO_STEP);
+const PARTS: usize = PLACES + 4;
+const CHOSEN: usize = ECHOES + 4;
+/// No echo is stronger than the original gives cabinet-like sounds.
+const STRONGEST: f64 = 1.3;
+/// The highest level the original gives a resonance (dB).
+const RING_TOP: i32 = 7;
+/// Random changes tried: rounds, and how many in each.
+const ROUNDS: usize = 300;
+const TRIES: usize = 256;
+
+/// High-pass pitch and width; peak and shelf pitch, width and gain; each resonance's pitch and ms.
+type Settings = [i32; 16];
+const RANGES: [(i32, i32); 16] = [
+    (20, 300), (50, 500),
+    (200, 2000), (20, 400), (-24, 0),
+    (1000, 10000), (50, 400), (-90, 0),
+    (50, 400), (5, 230), (50, 400), (5, 230), (50, 400), (5, 230), (50, 400), (5, 230),
+];
+
+impl Complex {
+    const ZERO: Complex = Complex { re: 0.0, im: 0.0 };
+
+    fn times(self, o: Complex) -> Complex {
+        Complex { re: self.re * o.re - self.im * o.im, im: self.re * o.im + self.im * o.re }
+    }
+
+    /// The real part of `self` times the mirror image of `o`.
+    fn along(self, o: Complex) -> f64 {
+        self.re * o.re + self.im * o.im
+    }
+}
+
+fn filters(s: &Settings) -> [Biquad; 3] {
+    [
+        Biquad::high_pass(warp(s[0]), s[1]),
+        Biquad::peak(warp(s[2]), s[3], gain(s[4])),
+        Biquad::half_shelf(warp(s[5]), s[6], gain(s[7])),
+    ]
+}
+
+fn ring(s: &Settings, i: usize) -> Ring {
+    Ring::new(s[8 + 2 * i], s[9 + 2 * i])
+}
+
+/// The recording at the pitches compared.
+struct Goal {
+    turns: Vec<f64>,
+    sound: Vec<Complex>,
+    weight: Vec<f64>,
+    /// What an echo at each place does at each pitch.
+    places: Vec<Vec<Complex>>,
+}
+
+/// One choice of settings at those pitches: the filters, and the four resonances before them.
+struct Shape {
+    filter: Vec<Complex>,
+    rings: Vec<Vec<Complex>>,
+}
+
+/// Echo levels by place, then the four resonance levels.
+type Levels = Vec<f64>;
+
+impl Goal {
+    fn new(goal: &[f64]) -> Self {
+        let turn = |i: usize| 2.0 * PI / RATE * LOWEST * (HIGHEST / LOWEST).powf(i as f64 / (PITCHES - 1) as f64);
+        let turns: Vec<f64> = (0..PITCHES).map(turn).collect();
+        let at = |w: f64, n: usize| {
+            let (sin, cos) = (w * n as f64).sin_cos();
+            Complex { re: cos, im: -sin }
+        };
+        let hear = |&w: &f64| {
+            goal.iter().enumerate().fold(Complex::ZERO, |sum, (n, v)| {
+                let t = at(w, n);
+                Complex { re: sum.re + v * t.re, im: sum.im + v * t.im }
+            })
+        };
+        let sound: Vec<Complex> = turns.iter().map(hear).collect();
+        let power = |c: &Complex| c.along(*c);
+        let least = sound.iter().map(power).fold(0.0, f64::max) * 10f64.powf(-QUIET / 10.0);
+        Goal {
+            weight: sound.iter().map(|c| 1.0 / power(c).max(least)).collect(),
+            places: (0..PLACES).map(|k| turns.iter().map(|&w| at(w, k * ECHO_STEP)).collect()).collect(),
+            turns,
+            sound,
+        }
+    }
+
+    fn response(&self, f: &Biquad) -> Vec<Complex> {
+        let one = |&w: &f64| {
+            let ((s1, c1), (s2, c2)) = (w.sin_cos(), (2.0 * w).sin_cos());
+            let top = Complex { re: f.b[0] + f.b[1] * c1 + f.b[2] * c2, im: -f.b[1] * s1 - f.b[2] * s2 };
+            let bottom = Complex { re: 1.0 - f.a[0] * c1 - f.a[1] * c2, im: f.a[0] * s1 + f.a[1] * s2 };
+            let size = bottom.along(bottom);
+            top.times(Complex { re: bottom.re / size, im: -bottom.im / size })
+        };
+        self.turns.iter().map(one).collect()
+    }
+
+    fn shape(&self, s: &Settings) -> Shape {
+        let [high_pass, peak, shelf] = filters(s).map(|f| self.response(&f));
+        let rings = (0..4).map(|i| {
+            let (b, a) = ring(s, i).as_filter();
+            self.response(&Biquad { b, a })
+        });
+        Shape {
+            filter: (0..PITCHES).map(|i| high_pass[i].times(peak[i]).times(shelf[i].times(shelf[i]))).collect(),
+            rings: rings.collect(),
+        }
+    }
+
+    /// How far `levels` through `shape` is from the recording (mean squared, as a proportion).
+    fn error(&self, shape: &Shape, levels: &Levels) -> f64 {
+        let parts: Vec<_> = self.places.iter().chain(&shape.rings).zip(levels).filter(|(_, v)| **v != 0.0).collect();
+        let one = |i: usize| {
+            let dry = parts.iter().fold(Complex::ZERO, |sum, (p, v)| Complex { re: sum.re + *v * p[i].re, im: sum.im + *v * p[i].im });
+            let wet = dry.times(shape.filter[i]);
+            let off = Complex { re: wet.re - self.sound[i].re, im: wet.im - self.sound[i].im };
+            off.along(off) * self.weight[i]
+        };
+        (0..PITCHES).map(one).sum::<f64>() / PITCHES as f64
+    }
+
+    /// The closest echoes and resonance levels for these settings: each time the echo that helps
+    /// most is added and all levels follow (least squares, by growing a Cholesky factor).
+    fn solve(&self, s: &Settings) -> (f64, Levels) {
+        let shape = self.shape(s);
+        let loud: Vec<f64> = shape.filter.iter().zip(&self.weight).map(|(f, w)| f.along(*f) * w).collect();
+        let wanted: Vec<Complex> = (0..PITCHES)
+            .map(|i| {
+                let f = shape.filter[i];
+                let c = self.sound[i].times(Complex { re: f.re, im: -f.im });
+                Complex { re: c.re * self.weight[i], im: c.im * self.weight[i] }
+            })
+            .collect();
+        let part = |k: usize| if k < PLACES { &self.places[k] } else { &shape.rings[k - PLACES] };
+        let common = |a: &[Complex], b: &[Complex]| a.iter().zip(b).zip(&loud).map(|((a, b), w)| a.along(*b) * w).sum::<f64>();
+        // Two echoes have in common only what their distance says.
+        let apart: Vec<f64> = (0..PLACES).map(|k| common(part(0), part(k))).collect();
+        let beside: Vec<Vec<f64>> = shape.rings.iter().map(|r| (0..PARTS).map(|k| common(r, part(k))).collect()).collect();
+        let shared = |a: usize, b: usize| match (a < PLACES, b < PLACES) {
+            (true, true) => apart[a.abs_diff(b)],
+            (true, false) => beside[b - PLACES][a],
+            _ => beside[a - PLACES][b],
+        };
+
+        // Keeps near-copies from cancelling each other with huge levels.
+        let calm = 1e-6 * apart[0];
+        let mut own: Vec<f64> = (0..PARTS).map(|k| shared(k, k) + calm).collect();
+        let mut missing: Vec<f64> = (0..PARTS).map(|k| part(k).iter().zip(&wanted).map(|(p, w)| p.along(*w)).sum()).collect();
+        let mut factor: Vec<Vec<f64>> = vec![Vec::with_capacity(CHOSEN); PARTS];
+        let mut chosen: Vec<usize> = Vec::with_capacity(CHOSEN);
+        let mut levels = Vec::with_capacity(CHOSEN);
+        for step in 0..CHOSEN {
+            let helps = |k: usize| missing[k] * missing[k] / own[k];
+            let k = if step < 4 {
+                PLACES + step
+            } else {
+                let free = (0..PLACES).filter(|k| !chosen.contains(k));
+                free.max_by(|a, b| helps(*a).total_cmp(&helps(*b))).unwrap()
+            };
+            let size = own[k].max(calm).sqrt();
+            let (row, step) = (factor[k].clone(), missing[k] / size);
+            for c in 0..PARTS {
+                let before: f64 = row.iter().zip(&factor[c]).map(|(a, b)| a * b).sum();
+                let v = (shared(k, c) - before) / size;
+                factor[c].push(v);
+                own[c] = (own[c] - v * v).max(calm);
+                missing[c] -= v * step;
+            }
+            factor[k].truncate(chosen.len());
+            factor[k].push(size);
+            chosen.push(k);
+            levels.push(step);
+        }
+        for i in (0..CHOSEN).rev() {
+            levels[i] /= factor[chosen[i]][i];
+            for j in 0..i {
+                levels[j] -= factor[chosen[i]][j] * levels[i];
+            }
+        }
+
+        let mut all = vec![0.0; PARTS];
+        chosen.iter().zip(&levels).for_each(|(k, v)| all[*k] = *v);
+        // The unit's memory has room for exactly `ECHOES` of them.
+        let fits = all[..PLACES].iter().filter(|v| **v as f32 != 0.0).count() == ECHOES
+            && all[..PLACES].iter().all(|v| v.abs() <= STRONGEST)
+            && all[PLACES..].iter().all(|v| v.abs() <= gain(RING_TOP));
+        (if fits { self.error(&shape, &all) } else { f64::INFINITY }, all)
+    }
+
+    /// The best of `tries`, if it is better than `best`.
+    fn pick(&self, job: &Job, tries: &[Settings], best: &mut Found) -> Result<bool, Refused> {
+        let found = job.spread(tries.len(), 0, |i| self.solve(&tries[i]))?;
+        let before = best.error;
+        for (s, (error, levels)) in tries.iter().zip(found) {
+            if error < best.error {
+                *best = Found { error, settings: *s, levels };
+            }
+        }
+        Ok(best.error < before * 0.9995)
+    }
+
+    /// Moves one setting at a time, in smaller and smaller steps.
+    fn settle(&self, job: &Job, best: &mut Found) -> Result<(), Refused> {
+        let mut reach = 0.3;
+        while reach > 0.004 {
+            let mut tries = Vec::new();
+            for (i, (low, high)) in RANGES.into_iter().enumerate() {
+                let now = best.settings[i];
+                // In proportion to the setting; gains, which pass through 0, by a fixed size.
+                let size = reach * if low < 0 { 24.0 } else { now as f64 };
+                for part in [-1.0, -0.5, 0.5, 1.0] {
+                    let mut s = best.settings;
+                    let step = (part * size).abs().max(1.0).copysign(part);
+                    s[i] = (now as f64 + step).round().clamp(low as f64, high as f64) as i32;
+                    if s[i] != now {
+                        tries.push(s);
+                    }
+                }
+            }
+            if !self.pick(job, &tries, best)? {
+                reach *= 0.5;
+            }
+        }
+        Ok(())
+    }
+}
+
+struct Found {
+    error: f64,
+    settings: Settings,
+    levels: Levels,
+}
+
+/// Evenly spread numbers from 0 to 1, the same every time so that a sound always converts alike.
+struct Dice(u64);
+
+impl Dice {
+    fn roll(&mut self) -> f64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 11) as f64 / (1u64 << 53) as f64
+    }
+
+    /// `s` with about a quarter of the settings moved, by less for a higher `n`.
+    fn shake(&mut self, s: &Settings, n: usize) -> Settings {
+        let reach = 0.5f64.powi((n % 8) as i32);
+        let mut out = *s;
+        for (v, (low, high)) in out.iter_mut().zip(RANGES) {
+            if self.roll() < 0.25 {
+                *v = (*v as f64 + (self.roll() - 0.5) * reach * (high - low) as f64).round() as i32;
+                *v = (*v).clamp(low, high);
+            }
+        }
+        out
+    }
+}
+
+/// A fit at least as close as `fit`, by this module's measure.
+pub(super) fn improve(job: &Job, goal: &[f64], fit: Fit) -> Result<Fit, Refused> {
+    let goal = Goal::new(goal);
+    let [(hf, hq, _), (pf, pq, pg), (sf, sq, sg)] = fit.settings;
+    let r = &fit.rings;
+    let mut start: Settings = [
+        hf, hq, pf, pq, pg, sf, sq, sg,
+        r[0].pitch, r[0].ms, r[1].pitch, r[1].ms, r[2].pitch, r[2].ms, r[3].pitch, r[3].ms,
+    ];
+    start.iter_mut().zip(RANGES).for_each(|(v, (low, high))| *v = (*v).clamp(low, high));
+
+    let (error, levels) = goal.solve(&start);
+    let mut best = Found { error, settings: start, levels };
+    goal.settle(job, &mut best)?;
+    let mut dice = Dice(88_172_645_463_325_252);
+    for round in 0..ROUNDS {
+        let tries: Vec<Settings> = (0..TRIES).map(|n| dice.shake(&best.settings, n)).collect();
+        goal.pick(job, &tries, &mut best)?;
+        job.polished.store((100 * round / ROUNDS) as i32, Relaxed);
+    }
+    goal.settle(job, &mut best)?;
+
+    let mut before: Levels = (0..PLACES).map(|k| fit.echoes.get(k * ECHO_STEP).copied().unwrap_or(0.0)).collect();
+    before.extend(r.iter().map(|r| r.level));
+    if best.error >= goal.error(&goal.shape(&start), &before) {
+        return Ok(fit);
+    }
+    let [high_pass, peak, shelf] = filters(&best.settings);
+    let mut echoes = vec![0.0; ECHO_SPAN];
+    (0..PLACES).for_each(|k| echoes[k * ECHO_STEP] = best.levels[k]);
+    let rings = [0, 1, 2, 3].map(|i| Ring { level: best.levels[PLACES + i], ..ring(&best.settings, i) });
+    Ok(Fit { high_pass, peak, shelf, rings, echoes, ..fit })
+}

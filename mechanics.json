@@ -1,0 +1,670 @@
+{
+ "version": 1,
+ "values": [
+  {
+   "name": "Smallest width",
+   "group": "Window",
+   "value": 1350,
+   "unit": "px",
+   "source": "0x448ba0"
+  },
+  {
+   "name": "Smallest height",
+   "group": "Window",
+   "value": 680,
+   "unit": "px",
+   "source": "0x448ba0"
+  },
+  {
+   "name": "Wait for the page when closing",
+   "group": "Window",
+   "value": 3,
+   "unit": "s",
+   "estimated": true
+  },
+  {
+   "name": "Woke up, Windows and macOS: a 2 s wait took over",
+   "group": "Window",
+   "value": 12,
+   "unit": "s",
+   "estimated": true
+  },
+  {
+   "name": "Look for devices every",
+   "group": "MIDI",
+   "value": 700,
+   "unit": "ms",
+   "estimated": true
+  },
+  {
+   "name": "Wait before using a new device",
+   "group": "MIDI",
+   "value": 500,
+   "unit": "ms",
+   "estimated": true
+  },
+  {
+   "name": "Page loaded",
+   "group": "Tone shop",
+   "value": 0,
+   "unit": "code",
+   "source": "0x4094d0"
+  },
+  {
+   "name": "Other failure",
+   "group": "Tone shop",
+   "value": 256,
+   "unit": "code",
+   "source": "0x4094d0"
+  },
+  {
+   "name": "Timed out",
+   "group": "Tone shop",
+   "value": 257,
+   "unit": "code",
+   "source": "0x4094d0"
+  },
+  {
+   "name": "No connection",
+   "group": "Tone shop",
+   "value": 258,
+   "unit": "code",
+   "source": "0x4094d0"
+  },
+  {
+   "name": "Longest try to reach the shop, Windows and macOS",
+   "group": "Tone shop",
+   "value": 10,
+   "unit": "s per address",
+   "estimated": true
+  },
+  {
+   "name": "Working rate",
+   "group": "IR conversion",
+   "value": 96000,
+   "unit": "Hz",
+   "source": "0x450c50"
+  },
+  {
+   "name": "Longest sound",
+   "group": "IR conversion",
+   "value": 16384,
+   "unit": "samples",
+   "source": "0x44b110"
+  },
+  {
+   "name": "Transform size, at least",
+   "group": "IR conversion",
+   "value": 35,
+   "unit": "x length",
+   "source": "0x44fe40"
+  },
+  {
+   "name": "Low limit",
+   "group": "IR conversion",
+   "value": 30,
+   "unit": "Hz",
+   "source": "0x44fe40"
+  },
+  {
+   "name": "Logarithm of silence",
+   "group": "IR conversion",
+   "value": -110,
+   "unit": "",
+   "source": "0x44fe40"
+  },
+  {
+   "name": "Level band from",
+   "group": "IR conversion",
+   "value": 200,
+   "unit": "Hz",
+   "source": "0x44fe40"
+  },
+  {
+   "name": "Level band to",
+   "group": "IR conversion",
+   "value": 300,
+   "unit": "Hz",
+   "source": "0x44fe40"
+  },
+  {
+   "name": "Bright from",
+   "group": "IR conversion",
+   "value": 1000,
+   "unit": "Hz",
+   "source": "0x44fe40"
+  },
+  {
+   "name": "Bright above",
+   "group": "IR conversion",
+   "value": 4,
+   "unit": "dB",
+   "source": "0x44fe40"
+  },
+  {
+   "name": "Starting error",
+   "group": "IR conversion",
+   "value": 1000,
+   "unit": "",
+   "source": "0x449af0"
+  },
+  {
+   "name": "High-pass, first pass, frequency from",
+   "group": "IR search",
+   "value": 20,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "High-pass, first pass, frequency to",
+   "group": "IR search",
+   "value": 300,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "High-pass, first pass, frequency step",
+   "group": "IR search",
+   "value": 10,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "High-pass, first pass, Q from",
+   "group": "IR search",
+   "value": 50,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "High-pass, first pass, Q to",
+   "group": "IR search",
+   "value": 500,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "High-pass, first pass, Q step",
+   "group": "IR search",
+   "value": 15,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "High-pass, second pass, frequency from",
+   "group": "IR search",
+   "value": 20,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "High-pass, second pass, frequency to",
+   "group": "IR search",
+   "value": 300,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "High-pass, second pass, frequency step",
+   "group": "IR search",
+   "value": 1,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "High-pass, second pass, Q from",
+   "group": "IR search",
+   "value": 50,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "High-pass, second pass, Q to",
+   "group": "IR search",
+   "value": 500,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "High-pass, second pass, Q step",
+   "group": "IR search",
+   "value": 10,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Shelf frequency from",
+   "group": "IR search",
+   "value": 1000,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Shelf frequency to",
+   "group": "IR search",
+   "value": 10000,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Shelf frequency step",
+   "group": "IR search",
+   "value": 100,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Shelf Q from",
+   "group": "IR search",
+   "value": 50,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Shelf Q to",
+   "group": "IR search",
+   "value": 400,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Shelf Q step",
+   "group": "IR search",
+   "value": 10,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Shelf gain, bright from",
+   "group": "IR search",
+   "value": -90,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Shelf gain, bright to",
+   "group": "IR search",
+   "value": 0,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Shelf gain, bright step",
+   "group": "IR search",
+   "value": 3,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Shelf gain, not bright from",
+   "group": "IR search",
+   "value": -90,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Shelf gain, not bright to",
+   "group": "IR search",
+   "value": -3,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Shelf gain, not bright step",
+   "group": "IR search",
+   "value": 3,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Peak frequency from",
+   "group": "IR search",
+   "value": 200,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Peak frequency to",
+   "group": "IR search",
+   "value": 2000,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Peak frequency step",
+   "group": "IR search",
+   "value": 50,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Peak Q from",
+   "group": "IR search",
+   "value": 20,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Peak Q to",
+   "group": "IR search",
+   "value": 400,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Peak Q step",
+   "group": "IR search",
+   "value": 10,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Peak gain, bright from",
+   "group": "IR search",
+   "value": -18,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Peak gain, bright to",
+   "group": "IR search",
+   "value": 0,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Peak gain, bright step",
+   "group": "IR search",
+   "value": 1,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Peak gain, not bright from",
+   "group": "IR search",
+   "value": -24,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Peak gain, not bright to",
+   "group": "IR search",
+   "value": 0,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Peak gain, not bright step",
+   "group": "IR search",
+   "value": 1,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, shelf frequency from",
+   "group": "IR search",
+   "value": 2000,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, shelf frequency to",
+   "group": "IR search",
+   "value": 10000,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, shelf frequency step",
+   "group": "IR search",
+   "value": 500,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, shelf Q from",
+   "group": "IR search",
+   "value": 50,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, shelf Q to",
+   "group": "IR search",
+   "value": 400,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, shelf Q step",
+   "group": "IR search",
+   "value": 150,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, shelf gain",
+   "group": "IR search",
+   "value": -90,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, peak frequency from",
+   "group": "IR search",
+   "value": 200,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, peak frequency to",
+   "group": "IR search",
+   "value": 2000,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, peak frequency step",
+   "group": "IR search",
+   "value": 200,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, peak Q from",
+   "group": "IR search",
+   "value": 50,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, peak Q to",
+   "group": "IR search",
+   "value": 400,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, peak Q step",
+   "group": "IR search",
+   "value": 150,
+   "unit": "1/100",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, peak gain from",
+   "group": "IR search",
+   "value": -18,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, peak gain to",
+   "group": "IR search",
+   "value": -3,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Together, peak gain step",
+   "group": "IR search",
+   "value": 3,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Resonances",
+   "group": "IR search",
+   "value": 4,
+   "unit": "",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Resonance frequency from",
+   "group": "IR search",
+   "value": 50,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Resonance frequency to",
+   "group": "IR search",
+   "value": 400,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Resonance frequency step",
+   "group": "IR search",
+   "value": 1,
+   "unit": "Hz",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Resonance decay from",
+   "group": "IR search",
+   "value": 5,
+   "unit": "ms",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Resonance decay to",
+   "group": "IR search",
+   "value": 230,
+   "unit": "ms",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Resonance decay step",
+   "group": "IR search",
+   "value": 15,
+   "unit": "ms",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Resonance level from",
+   "group": "IR search",
+   "value": -42,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Resonance level to",
+   "group": "IR search",
+   "value": 3,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Resonance level step",
+   "group": "IR search",
+   "value": 5,
+   "unit": "dB",
+   "source": "0x449af0"
+  },
+  {
+   "name": "Span",
+   "group": "IR echoes",
+   "value": 999,
+   "unit": "samples",
+   "source": "0x44c6a0"
+  },
+  {
+   "name": "Step",
+   "group": "IR echoes",
+   "value": 7,
+   "unit": "samples",
+   "source": "0x44c6a0"
+  },
+  {
+   "name": "Kept",
+   "group": "IR echoes",
+   "value": 32,
+   "unit": "",
+   "source": "0x44c6a0"
+  },
+  {
+   "name": "Numbers in the result",
+   "group": "IR conversion",
+   "value": 119,
+   "unit": "",
+   "source": "0x43b410"
+  },
+  {
+   "name": "Pitches compared",
+   "group": "Closer IR conversion (own)",
+   "value": 500,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Lowest pitch",
+   "group": "Closer IR conversion (own)",
+   "value": 40,
+   "unit": "Hz",
+   "estimated": true
+  },
+  {
+   "name": "Highest pitch",
+   "group": "Closer IR conversion (own)",
+   "value": 20000,
+   "unit": "Hz",
+   "estimated": true
+  },
+  {
+   "name": "Quiet below the loudest by",
+   "group": "Closer IR conversion (own)",
+   "value": 15,
+   "unit": "dB",
+   "estimated": true
+  },
+  {
+   "name": "Strongest echo",
+   "group": "Closer IR conversion (own)",
+   "value": 1.3,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Highest resonance level",
+   "group": "Closer IR conversion (own)",
+   "value": 7,
+   "unit": "dB",
+   "estimated": true
+  },
+  {
+   "name": "Random rounds",
+   "group": "Closer IR conversion (own)",
+   "value": 300,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Tries in a round",
+   "group": "Closer IR conversion (own)",
+   "value": 256,
+   "unit": "",
+   "estimated": true
+  }
+ ]
+}

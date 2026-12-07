@@ -1,0 +1,105 @@
+name: Programas
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  criar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: linux, runner: ubuntu-22.04 }
+          - { system: windows, runner: windows-latest }
+          - { system: mac, runner: macos-latest }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Bibliotecas do sistema (Linux)
+        if: matrix.system == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-0 libasound2 xvfb
+
+      - name: Testes
+        run: cargo test --locked
+
+      - name: Programa (Linux)
+        if: matrix.system == 'linux'
+        run: |
+          cargo build --release --locked
+          mkdir -p pronto/estudio-gt
+          cp target/release/estudio-gt pronto/estudio-gt/
+          xvfb-run -a python3 ci/smoke.py pronto/estudio-gt/estudio-gt
+
+      - name: Programa (Windows)
+        if: matrix.system == 'windows'
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          cargo build --release --locked
+          mkdir -p pronto/estudio-gt
+          cp target/release/estudio-gt.exe "pronto/estudio-gt/Estudio GT.exe"
+          PYTHONUTF8=1 python ci/smoke.py "pronto/estudio-gt/Estudio GT.exe"
+
+      - name: Programa (Mac)
+        if: matrix.system == 'mac'
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo build --release --locked --target aarch64-apple-darwin --target x86_64-apple-darwin
+          app="pronto/estudio-gt/Estudio GT.app/Contents"
+          mkdir -p "$app/MacOS"
+          cp ci/Info.plist "$app/"
+          lipo -create -output "$app/MacOS/estudio-gt" target/{aarch64,x86_64}-apple-darwin/release/estudio-gt
+          codesign --force --sign - "pronto/estudio-gt/Estudio GT.app"
+          python3 ci/smoke.py "$app/MacOS/estudio-gt"
+
+      - name: Licenças e embalagem
+        run: |
+          PYTHONUTF8=1 $(command -v python3 || echo python) ci/licences.py pronto/estudio-gt/LICENCAS.txt
+          cp README.md pronto/estudio-gt/LEIA-ME.md
+          cd pronto
+          case ${{ matrix.system }} in
+            linux) tar czf estudio-gt-linux.tar.gz estudio-gt ;;
+            windows) 7z a estudio-gt-windows.zip estudio-gt ;;
+            mac) ditto -c -k estudio-gt estudio-gt-mac.zip ;;
+          esac
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: estudio-gt-${{ matrix.system }}
+          path: pronto/estudio-gt-*.*
+          if-no-files-found: error
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: criar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" estudio-gt-* --title "Estúdio GT $GITHUB_REF_NAME" --notes "Descarregue o ficheiro do seu sistema. As instruções estão na página do projeto."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
