@@ -45,11 +45,15 @@ As poucas mensagens do próprio programa estão em inglês.
 | | Linux | Windows | Mac |
 |---|---|---|---|
 | Abrir, ficheiros e conversão de IR, com uma página de teste automática | sim | sim | sim |
+| Aberto por uma pessoa com o editor oficial | sim | sim | ainda não |
 | Ler os patches de uma GT-1000 | sim | ainda não | ainda não |
 | Carregar um IR na GT-1000 | sim | ainda não | ainda não |
 | Abrir a loja de timbres | sim | ainda não | ainda não |
 | Entrar na conta da loja, descarregar e enviar timbres | ainda não | ainda não | ainda não |
 | Gravar um patch na GT-1000 | ainda não | ainda não | ainda não |
+
+Ainda ninguém o experimentou num Mac com o editor oficial. Se o fizer, conte como correu em
+[Issues](../../issues).
 
 Faça uma cópia de segurança da pedaleira antes de gravar nela.
 

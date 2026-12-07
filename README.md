@@ -43,11 +43,15 @@ The first time, the program looks for the installed editor. If it doesn't find i
 | | Linux | Windows | Mac |
 |---|---|---|---|
 | Opening, files and IR conversion, with an automatic test page | yes | yes | yes |
+| Opened by a person with the official editor | yes | yes | not yet |
 | Reading the patches of a GT-1000 | yes | not yet | not yet |
 | Loading an IR into the GT-1000 | yes | not yet | not yet |
 | Opening the tone shop | yes | not yet | not yet |
 | Signing in to the shop, downloading and uploading tones | not yet | not yet | not yet |
 | Writing a patch to the GT-1000 | not yet | not yet | not yet |
+
+Nobody has tried it on a Mac with the official editor yet. If you do, please say how it went in
+[Issues](../../issues).
 
 Back up your unit before writing to it.
 

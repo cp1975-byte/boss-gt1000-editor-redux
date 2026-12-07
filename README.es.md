@@ -44,11 +44,15 @@ Los pocos mensajes propios del programa están en inglés.
 | | Linux | Windows | Mac |
 |---|---|---|---|
 | Abrir, archivos y conversión de IR, con una página de prueba automática | sí | sí | sí |
+| Abierto por una persona con el editor oficial | sí | sí | aún no |
 | Leer los patches de una GT-1000 | sí | aún no | aún no |
 | Cargar un IR en la GT-1000 | sí | aún no | aún no |
 | Abrir la tienda de tonos | sí | aún no | aún no |
 | Entrar en la cuenta de la tienda, descargar y subir tonos | aún no | aún no | aún no |
 | Guardar un patch en la GT-1000 | aún no | aún no | aún no |
+
+Nadie lo ha probado todavía en un Mac con el editor oficial. Si lo hace, cuente cómo ha ido en
+[Issues](../../issues).
 
 Haga una copia de seguridad de la pedalera antes de guardar nada en ella.
 
