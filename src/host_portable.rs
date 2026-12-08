@@ -4,6 +4,7 @@
 
 use crate::calls::*;
 use crate::files;
+use crate::ir::Way;
 use serde_json::Value;
 use std::borrow::Cow;
 use std::net::{TcpStream, ToSocketAddrs};
@@ -313,31 +314,36 @@ fn choose(window: &Window, calls: &Calls, live: &Live, config: &Path, task: &Tas
         let _ = files::replace(&memory, dir.to_string_lossy().as_bytes());
     }
     if is_recording(task, &chosen) {
-        calls.closer.store(ask_how_to_convert(window)?, Relaxed);
+        *calls.way.lock().unwrap() = ask_how_to_convert(window)?;
     }
     Some(chosen)
 }
 
-/// Whether to convert a recording more closely than the original does; nothing when the person
-/// closed the question.
-fn ask_how_to_convert(window: &Window) -> Option<bool> {
+/// How to convert a recording; nothing when the person closed or cancelled a question. The
+/// system's message has room for three buttons, so the experimental way is a second question.
+fn ask_how_to_convert(window: &Window) -> Option<Way> {
+    let closer = ask(window, WAYS, "Use the closer conversion?", ["Closer", "Like the original"])?;
+    if !closer {
+        return Some(Way::Original);
+    }
+    let experimental = ask(window, &EXPERIMENTAL.replace('\n', " "), "Try the experimental conversion?", ["Experimental", "Closer"])?;
+    Some(if experimental { Way::Experimental } else { Way::Closer })
+}
+
+/// Whether the person picked the first of two buttons; nothing when they cancelled.
+fn ask(window: &Window, words: &str, question: &str, [yes, no]: [&str; 2]) -> Option<bool> {
     use rfd::{MessageButtons, MessageDialogResult};
-    const CLOSER: &str = "Closer";
-    const ORIGINAL: &str = "Like the original";
-    let words = "The GT-1000 doesn't keep the IR: it keeps an imitation of it.\n\n\
-        \u{2022} Closer: searches for longer for the imitation most like the IR.\n\
-        \u{2022} Like the original: the same result as the Windows program.";
     // Windows has fixed names for these buttons.
     let (words, buttons) = if cfg!(windows) {
-        (format!("{words}\n\nUse the closer conversion?\nYes: closer. No: like the original."), MessageButtons::YesNoCancel)
+        (format!("{words}\n\n{question}\nYes: {yes}. No: {no}."), MessageButtons::YesNoCancel)
     } else {
-        (words.to_string(), MessageButtons::YesNoCancelCustom(CLOSER.into(), ORIGINAL.into(), "Cancel".into()))
+        (words.to_string(), MessageButtons::YesNoCancelCustom(yes.into(), no.into(), "Cancel".into()))
     };
     match rfd::MessageDialog::new().set_parent(window).set_title("Convert IR").set_description(words).set_buttons(buttons).show() {
         MessageDialogResult::Yes => Some(true),
         MessageDialogResult::No => Some(false),
-        MessageDialogResult::Custom(s) if s == CLOSER => Some(true),
-        MessageDialogResult::Custom(s) if s == ORIGINAL => Some(false),
+        MessageDialogResult::Custom(s) if s == yes => Some(true),
+        MessageDialogResult::Custom(s) if s == no => Some(false),
         _ => None,
     }
 }

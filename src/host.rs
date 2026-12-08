@@ -3,12 +3,12 @@
 use crate::ffi::{cs, text, GError, Geometry, Gtk, Ptr, Rect, SourceFn, WebKit};
 use crate::calls::*;
 use crate::files;
+use crate::ir::Way;
 use serde_json::Value;
 use std::cell::Cell;
 use std::ffi::{c_char, c_int, c_uint};
 use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
-use std::sync::atomic::Ordering::Relaxed;
 use std::sync::{Mutex, OnceLock};
 
 /// Frames drawn before `--screenshot` takes its picture, and the time between them.
@@ -123,28 +123,29 @@ impl Host {
         }
         if chosen.as_ref().is_some_and(|p| is_recording(task, p)) {
             match self.ask_how_to_convert() {
-                Some(closer) => self.calls.closer.store(closer, Relaxed),
+                Some(way) => *self.calls.way.lock().unwrap() = way,
                 None => chosen = None,
             }
         }
         chosen
     }
 
-    /// Whether to convert a recording more closely than the original does; nothing when the
-    /// person closed the question.
-    unsafe fn ask_how_to_convert(&self) -> Option<bool> {
+    /// How to convert a recording; nothing when the person closed the question.
+    unsafe fn ask_how_to_convert(&self) -> Option<Way> {
         const ORIGINAL: c_int = 1;
         const CLOSER: c_int = 2;
+        const EXPERIMENT: c_int = 3;
         let g = &self.gtk;
         let d = (g.gtk_dialog_new)();
         (g.gtk_window_set_title)(d, c"Convert IR".as_ptr());
         (g.gtk_window_set_transient_for)(d, self.window);
         (g.gtk_window_set_modal)(d, 1);
         (g.gtk_window_set_resizable)(d, 0);
-        let words = c"The GT-1000 doesn't keep the IR: it keeps an imitation of it.\n\n\u{2022} Closer: searches for longer for the imitation most like the IR.\n\u{2022} Like the original: the same result as the Windows program.";
+        let words = cs(&format!("{WAYS}\n{EXPERIMENTAL}"));
         let label = (g.gtk_label_new)(words.as_ptr());
         (g.gtk_container_set_border_width)((g.gtk_dialog_get_content_area)(d), 18);
         (g.gtk_container_add)((g.gtk_dialog_get_content_area)(d), label);
+        (g.gtk_dialog_add_button)(d, c"Experimental".as_ptr(), EXPERIMENT);
         (g.gtk_dialog_add_button)(d, c"Like the original".as_ptr(), ORIGINAL);
         (g.gtk_dialog_add_button)(d, c"Closer".as_ptr(), CLOSER);
         (g.gtk_dialog_set_default_response)(d, CLOSER);
@@ -152,8 +153,9 @@ impl Host {
         let answer = (g.gtk_dialog_run)(d);
         (g.gtk_widget_destroy)(d);
         match answer {
-            ORIGINAL => Some(false),
-            CLOSER => Some(true),
+            ORIGINAL => Some(Way::Original),
+            CLOSER => Some(Way::Closer),
+            EXPERIMENT => Some(Way::Experimental),
             _ => None,
         }
     }

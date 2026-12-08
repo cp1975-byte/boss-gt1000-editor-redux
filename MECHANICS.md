@@ -108,6 +108,8 @@ way. It starts from the original's result and looks for better settings of the s
 is sent keeps the original's form: settings inside the ranges above, resonance levels up to 7 dB,
 32 echoes at multiples of 7 below 999. The unit's response to these numbers hasn't been measured.
 
+- What comes before the sound (under a thousandth of its peak, -60 dB) is skipped first. The original keeps
+  it, so a recording that starts late loses as much at the end of the 16384 samples used.
 - 500 pitches from 40 Hz to 20 kHz, evenly spread by ear, are compared. Errors count in proportion to
   the recording's level at each pitch; pitches more than 15 dB under the loudest count less.
 - For each choice of filter and resonance settings, the echoes are added one at a time, each time the
@@ -118,11 +120,49 @@ is sent keeps the original's form: settings inside the ranges above, resonance l
 - If nothing is better by this measure, the original's result is kept.
 
 Computed for the real recording, 80 Hz to 5 kHz in twelfths of an octave: 0.87 dB from the recording
-the original's way, 0.42 dB this way. It takes a few seconds more.
+the original's way, 0.41 dB this way. It takes a few seconds more.
 
-By thirds of an octave, the original's way is 0.6 to 1.0 dB too loud from 450 to 890 Hz and 8 dB too loud
-from 7.1 to 9 kHz; this way is within 0.2 dB and 3.6 dB too loud there. This way is worse from 4.5 to
-7.1 kHz (1.2 to 1.5 dB too quiet, against 0.2 to 0.9) and above 9 kHz, where the recording is faint.
+By thirds of an octave, the original's way is 0.5 to 1.0 dB too loud from 450 to 890 Hz and 8 dB too loud
+from 7.1 to 9 kHz; this way is within 0.4 dB and 2.3 dB too loud there. This way is worse from 4.5 to
+5.7 kHz (1.4 dB too quiet, against 0.2) and above 9 kHz (6 to 15 dB too quiet), where the recording is faint.
+
+### The experimental conversion (own choice)
+
+The original always sends its first three filters empty. This way puts a peak in each: 80 Hz to 12 kHz,
+width 30 to 1200, gain -6 to 6 dB. Everything else keeps the closer way's limits. **Whether the unit plays
+those three filters isn't known.**
+
+- Together the three peaks change none of the compared pitches by more than 6 dB, so a unit that skips them
+  plays nothing much louder than meant.
+- It runs the closer search, then four more with the peaks: one going on from the closer result, three from
+  the original's. The best is kept, so by this measure it is never further off than the closer way.
+
+Computed for the same recording: 0.40 dB from it, against 0.41 dB the closer way. It took about 19 seconds
+on the computer it was written on.
+
+### RAW and MPT recordings
+
+Step 3 makes every recording minimum phase (MPT), in all three ways. A RAW recording keeps its tone but not
+its delay, so on the unit it won't line up with another microphone as the RAW files do.
+
+Computed for one real cabinet (96 kHz, 24-bit) in both versions. The RAW one peaks 1.1 ms later.
+
+| | RAW, from its recording | MPT, from its recording | RAW and MPT results apart |
+|---|---|---|---|
+| What the filters have to imitate | | | 0.01 dB |
+| Like the original | 0.93 dB | 0.93 dB | 0.05 dB |
+| Closer, searched for each | 0.72 dB | 0.71 dB | 0.19 dB |
+| Experimental, searched for each | 0.56 dB | 0.66 dB | 0.39 dB |
+
+These numbers are for 80 Hz to 5 kHz. Searched for each, the results were further apart where the recording is
+faint: by thirds of an octave up to 1.4 dB (closer) and 2.7 dB (experimental) above 7 kHz. The long searches
+have many about equally close ends, and the smallest difference leads to another one.
+
+So the closer ways remember the last 500 results (own choice, in the file `known-irs` in the program's data
+folder). A recording whose levels at the compared pitches match an earlier one's gets the same 119 numbers,
+without a search. They match when the mean squared difference, as a proportion, is under 0.0001; pitches down
+to 40 dB under the loudest count fully. RAW and MPT of that cabinet are 0.00002 apart; a 0.25 dB change around
+one pitch is 0.00007 to 0.0001. Whichever version is converted first decides the numbers.
 
 ### Differences
 

@@ -139,10 +139,17 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
+          path: pronto
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" estudio-gt* --title "Estúdio GT $GITHUB_REF_NAME" --notes "$NOTES"
+      # This version's part of NEWS.md, then where the instructions are.
+      - run: |
+          awk -v title="## ${GITHUB_REF_NAME#v}" '/^## / { on = $0 == title; next } on' NEWS.md > notes.md
+          grep -q . notes.md
+          printf -- '---\n\n%s\n' "$NOTES" >> notes.md
+          gh release create "$GITHUB_REF_NAME" pronto/estudio-gt* --title "Estúdio GT $GITHUB_REF_NAME" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

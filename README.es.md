@@ -19,7 +19,7 @@ de tonos y la conversión de IR. Este proyecto no incluye nada del editor origin
 
 ## Instalar
 
-Descargue el archivo de su sistema en [Releases](../../releases).
+Descargue el archivo de su sistema en [Releases](../../releases). Lo que cambió en cada versión está en las [novedades](NEWS.md).
 
 | Sistema | Archivo | Qué hacer |
 |---|---|---|
@@ -59,10 +59,16 @@ Haga una copia de seguridad de la pedalera antes de guardar nada en ella.
 ## Conversión de IR
 
 La GT-1000 no guarda el IR: guarda una imitación hecha con filtros, resonancias y ecos. Al elegir un `.wav`
-hay dos maneras de hacerla:
+hay tres maneras de hacerla:
 
 - **Like the original** (como el original): el mismo resultado que el programa de Windows.
 - **Closer** (más fiel): busca durante más tiempo la imitación más parecida al IR.
+- **Experimental**: un poco más fiel todavía, y más lenta. Usa tres filtros que el original deja siempre
+  vacíos, y aún no se sabe si la GT-1000 los reproduce. Baje antes el volumen y cárguela en un espacio que
+  no necesite.
+
+Las versiones RAW y MPT (fase mínima) de un IR dan el mismo sonido: todas las maneras quitan el retardo antes de
+convertir, como hace el original, y las dos últimas reutilizan el resultado cuando reconocen el mismo IR.
 
 Los detalles están en [MECHANICS.md](MECHANICS.md) (en inglés).
 

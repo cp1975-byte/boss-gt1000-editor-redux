@@ -6,6 +6,7 @@
 //! the way the original does, and optionally further (`closer`).
 
 mod closer;
+mod known;
 
 use serde_json::{json, Value};
 use std::f64::consts::PI;
@@ -20,6 +21,8 @@ const LONGEST: f64 = 16384.0;
 const PADDING: f64 = 35.0;
 /// Below this the recording isn't trusted and falls at 12 dB per octave.
 const LOW_LIMIT: f64 = 30.0;
+/// The closer ways skip what comes before the sound: anything this much fainter than its peak.
+const WAIT: f64 = 0.001;
 /// Stands for the logarithm of silence.
 const LOG_FLOOR: f64 = -110.0;
 /// What an error starts from before anything was tried.
@@ -76,8 +79,8 @@ fn parse(file: &[u8]) -> Option<(Format, &[u8], usize)> {
     }
 }
 
-/// The left channel, between -1 and 1, and its sample rate.
-fn left_channel(file: &[u8]) -> Result<(Vec<f64>, f64), Refused> {
+/// The part of the left channel that is used, between -1 and 1, and its sample rate.
+fn left_channel(file: &[u8], way: Way) -> Result<(Vec<f64>, f64), Refused> {
     let (f, data, size) = parse(file).ok_or(Refused::Unsupported)?;
     let width = f.bits as usize / 8;
     let known = matches!((f.tag, f.bits), (1, 8 | 16 | 24 | 32) | (3, 32));
@@ -94,7 +97,15 @@ fn left_channel(file: &[u8]) -> Result<(Vec<f64>, f64), Refused> {
     };
     let rate = f.rate as f64;
     let most = (rate * LONGEST / RATE + 0.5) as usize;
-    let x: Vec<f64> = data.chunks_exact(f.block as usize).take(most).map(one).collect();
+    let mut x: Vec<f64> = data.chunks_exact(f.block as usize).map(one).collect();
+    if way != Way::Original {
+        // A recording that isn't minimum phase (RAW) starts late. The delay goes away further
+        // on, but here it would push the end of the sound out of the part that is used.
+        let peak = x.iter().fold(0.0, |p: f64, v| p.max(v.abs()));
+        let start = x.iter().position(|v| v.abs() > WAIT * peak).unwrap_or(0);
+        x.drain(..start);
+    }
+    x.truncate(most);
     // Silence has no level to adjust to, and would make every number that follows invalid.
     if !x.iter().all(|v| v.is_finite()) || x.iter().all(|v| *v == 0.0) {
         return Err(Refused::Unsupported);
@@ -122,14 +133,27 @@ const STAGES: [(i32, i32); 17] = [
     (32, 0), (32, 0), (34, 702), (50, 702), (67, 702), (83, 702), (100, 1), (100, 1),
 ];
 
+/// How a recording is converted.
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub enum Way {
+    #[default]
+    Original,
+    /// Goes on past the original's search, inside what it can send.
+    Closer,
+    /// Also uses filters the original leaves empty.
+    Experimental,
+}
+
 #[derive(Default)]
 struct Job {
     cancelled: AtomicBool,
     stage: AtomicUsize,
     step: AtomicI32,
     shown: AtomicI32,
-    /// Whether to go on past the original's search, and how far that is (percent).
-    closer: bool,
+    way: Way,
+    /// Where earlier results of the closer ways are kept.
+    known: Option<PathBuf>,
+    /// How far the search past the original's is (percent).
     polished: AtomicI32,
 }
 
@@ -147,7 +171,13 @@ impl Job {
         let mut now = (start as f64 + part * (next - start) as f64) as i32;
         if stage < 15 {
             // 100 tells the interface that the file is there.
-            now = if self.closer { (now + self.polished.load(Relaxed)) / 2 } else { now }.min(99);
+            let polished = self.polished.load(Relaxed);
+            now = match self.way {
+                Way::Original => now,
+                Way::Closer => (now + polished) / 2,
+                Way::Experimental => (now + 4 * polished) / 5,
+            }
+            .min(99);
         }
         self.shown.fetch_max(now.clamp(1, 100), Relaxed).max(now.clamp(1, 100))
     }
@@ -481,6 +511,8 @@ fn distance(a: &[f64], b: &[f64]) -> f64 {
 type Setting = (i32, i32, i32);
 
 struct Fit {
+    /// The three filters the original leaves empty.
+    extras: [Biquad; 3],
     /// The settings of the high-pass, the peak and the shelf.
     settings: [Setting; 3],
     high_pass: Biquad,
@@ -628,7 +660,7 @@ fn fit(job: &Job, goal: &[f64], bright: bool) -> Result<Fit, Refused> {
         r.run(&click, &mut add);
         left.iter_mut().zip(&add).for_each(|(l, a)| *l -= r.level * a);
     }
-    Ok(Fit { settings: [best.at, peak_at, shelf_at], high_pass, peak, shelf, rings, echoes: echoes(&left) })
+    Ok(Fit { extras: [Biquad::NOTHING; 3], settings: [best.at, peak_at, shelf_at], high_pass, peak, shelf, rings, echoes: echoes(&left) })
 }
 
 /// The resonance, fed with `base` and added to `mix`, that comes closest to `goal`.
@@ -691,8 +723,7 @@ fn echoes(left: &[f64]) -> Vec<f64> {
 /// The numbers in the order the unit's memory has them.
 fn layout(fit: &Fit) -> Vec<f32> {
     let mut out = Vec::with_capacity(119);
-    (0..3).for_each(|_| out.extend(Biquad::NOTHING.numbers()));
-    for f in [&fit.high_pass, &fit.peak, &fit.shelf, &fit.shelf] {
+    for f in fit.extras.iter().chain([&fit.high_pass, &fit.peak, &fit.shelf, &fit.shelf]) {
         out.extend(f.numbers());
     }
     for r in &fit.rings {
@@ -706,7 +737,7 @@ fn layout(fit: &Fit) -> Vec<f32> {
 
 fn convert(job: &Job, input: &Path) -> Result<Vec<u8>, Refused> {
     let file = std::fs::read(input).map_err(|_| Refused::NotFound)?;
-    let (x, rate) = left_channel(&file)?;
+    let (x, rate) = left_channel(&file, job.way)?;
     job.enter(1)?;
     let x = resample(job, x, rate)?;
     job.enter(2)?;
@@ -714,21 +745,34 @@ fn convert(job: &Job, input: &Path) -> Result<Vec<u8>, Refused> {
     if !goal.iter().all(|v| v.is_finite()) {
         return Err(Refused::Unsupported);
     }
-    let mut fit = fit(job, &goal, bright)?;
-    if job.closer {
-        fit = closer::improve(job, &goal, fit)?;
+    let bytes = |sent: Vec<f32>| sent.iter().flat_map(|v| v.to_le_bytes()).collect();
+    if job.way == Way::Original {
+        return Ok(bytes(layout(&fit(job, &goal, bright)?)));
     }
-    Ok(layout(&fit).iter().flat_map(|v| v.to_le_bytes()).collect())
+    let levels = closer::levels(&goal);
+    if let Some(sent) = job.known.as_ref().and_then(|file| known::find(file, job.way, &levels)) {
+        return Ok(bytes(sent));
+    }
+    let sent = layout(&closer::improve(job, &goal, fit(job, &goal, bright)?)?);
+    if let Some(file) = &job.known {
+        known::keep(file, job.way, &levels, &sent);
+    }
+    Ok(bytes(sent))
 }
 
 // ---------------------------------------------------------------- what the interface calls
 
-#[derive(Default)]
 pub struct Converter {
     job: Mutex<Arc<Job>>,
+    known: PathBuf,
 }
 
 impl Converter {
+    /// `known` is the file that remembers earlier results.
+    pub fn new(known: PathBuf) -> Self {
+        Converter { job: Mutex::default(), known }
+    }
+
     pub fn progress(&self) -> i32 {
         self.job.lock().unwrap().percent()
     }
@@ -737,11 +781,10 @@ impl Converter {
         self.job.lock().unwrap().cancelled.store(true, Relaxed);
     }
 
-    /// Converts in the background and calls `answer` once, from another thread. `closer` goes on
-    /// past what the original does.
-    pub fn start(&self, input: PathBuf, output: PathBuf, closer: bool, answer: impl Fn(Value) + Send + 'static) {
+    /// Converts in the background and calls `answer` once, from another thread.
+    pub fn start(&self, input: PathBuf, output: PathBuf, way: Way, answer: impl Fn(Value) + Send + 'static) {
         self.cancel();
-        let job = Arc::new(Job { closer, ..Job::default() });
+        let job = Arc::new(Job { way, known: Some(self.known.clone()), ..Job::default() });
         let _ = std::fs::remove_file(&output); // never mistaken for this one's result
         *self.job.lock().unwrap() = job.clone();
         std::thread::spawn(move || {
@@ -788,19 +831,19 @@ mod tests {
 
     #[test]
     fn reads_every_sample_size() {
-        let half = |tag, bits, data: &[u8]| left_channel(&wav(tag, bits, 1, 48000, data)).unwrap().0[0];
+        let half = |tag, bits, data: &[u8]| left_channel(&wav(tag, bits, 1, 48000, data), Way::Original).unwrap().0[0];
         assert_eq!(half(1, 8, &[192]), 0.5);
         assert_eq!(half(1, 16, &[0, 0xc0]), -0.5);
         assert_eq!(half(1, 24, &[0, 0, 0xc0]), -0.5);
         assert_eq!(half(1, 32, &[0, 0, 0, 0x40]), 0.5);
         assert_eq!(half(3, 32, &0.5f32.to_le_bytes()), 0.5);
-        let stereo = left_channel(&wav(1, 8, 2, 48000, &[192, 0, 64, 0])).unwrap();
+        let stereo = left_channel(&wav(1, 8, 2, 48000, &[192, 0, 64, 0]), Way::Original).unwrap();
         assert_eq!(stereo, (vec![0.5, -0.5], 48000.0));
     }
 
     #[test]
     fn refuses_what_it_cannot_use() {
-        let refused = |f: &[u8]| left_channel(f) == Err(Refused::Unsupported);
+        let refused = |f: &[u8]| left_channel(f, Way::Original) == Err(Refused::Unsupported);
         assert!(refused(b""));
         assert!(refused(b"RIFF\0\0\0\0WAVEfmt \xff\xff\xff\xff"));
         assert!(refused(&wav(1, 12, 1, 48000, &[1, 2, 3])));
@@ -812,12 +855,11 @@ mod tests {
         assert_eq!(convert(&Job::default(), Path::new("/não/existe")), Err(Refused::NotFound));
     }
 
-    /// The expected numbers came out of the original program's own routine, given the same sound.
     /// Not part of the usual run: how close both ways come for the .wav named in `IR`.
     #[test]
     #[ignore]
     fn judge_a_recording() {
-        let (x, rate) = left_channel(&std::fs::read(std::env::var("IR").unwrap()).unwrap()).unwrap();
+        let (x, rate) = left_channel(&std::fs::read(std::env::var("IR").unwrap()).unwrap(), Way::Closer).unwrap();
         let job = Job::default();
         let (goal, bright) = target(&resample(&job, x, rate).unwrap());
         let first = fit(&job, &goal, bright).unwrap();
@@ -825,10 +867,54 @@ mod tests {
         let tell = |name, sent: &[f32]| println!("{name}: {:.2} dB, {:.4} in time", decibels_apart(&played(sent, 16384), &goal), time(sent));
         tell("original", &layout(&first));
         let started = std::time::Instant::now();
-        tell("closer", &layout(&closer::improve(&job, &goal, first).unwrap()));
-        println!("{:.1} s more", started.elapsed().as_secs_f64());
+        for way in [Way::Closer, Way::Experimental] {
+            let job = Job { way, ..Job::default() };
+            let first = fit(&job, &goal, bright).unwrap();
+            tell(if way == Way::Closer { "closer" } else { "experimental" }, &layout(&closer::improve(&job, &goal, first).unwrap()));
+            println!("{:.1} s so far", started.elapsed().as_secs_f64());
+        }
     }
 
+    /// The same cabinet as it was recorded (RAW: it starts late, and its low pitches later still)
+    /// and minimum phase (MPT) must ask the same of the filters.
+    #[test]
+    fn raw_and_mpt_are_alike() {
+        let mpt: Vec<f64> = (0..20000).map(|i| i as f64).map(|i| 0.5 * (-i / 1500.0).exp() * (i / 90.0).cos()).collect();
+        let c = -0.95;
+        let (mut x1, mut y1) = (0.0, 0.0);
+        let late_lows = mpt.iter().map(|&x| {
+            y1 = c * x + x1 - c * y1;
+            x1 = x;
+            y1
+        });
+        let file = |x: &[f64]| wav(3, 32, 1, 96000, &x.iter().flat_map(|v| (*v as f32).to_le_bytes()).collect::<Vec<_>>());
+        let wait = [0.0, 1e-5].repeat(9000); // 188 ms of faint noise, longer than what is used
+        let raw = file(&wait.into_iter().chain(late_lows).collect::<Vec<_>>());
+        let goal = |f: &[u8]| target(&left_channel(f, Way::Closer).unwrap().0).0;
+        let [from_raw, from_mpt] = [&raw, &file(&mpt)].map(|f| goal(f));
+        let apart = decibels_apart(&from_raw, &from_mpt);
+        assert!(apart < 0.01, "{apart} dB");
+
+        // So what was made of one is used for the other, but not for another way or sound.
+        let memory = std::env::temp_dir().join(format!("estudio-gt-known-{}", std::process::id()));
+        let _ = std::fs::remove_file(&memory);
+        let sent: Vec<f32> = (0..119).map(|i| i as f32).collect();
+        let found = |way, goal: &[f64]| known::find(&memory, way, &closer::levels(goal));
+        assert_eq!(found(Way::Closer, &from_mpt), None);
+        known::keep(&memory, Way::Closer, &closer::levels(&from_raw), &sent);
+        assert_eq!(found(Way::Closer, &from_mpt), Some(sent));
+        assert_eq!(found(Way::Experimental, &from_mpt), None);
+        let mut other = from_mpt.clone();
+        Biquad::peak(warp(1000), 100, gain(1)).run(&from_mpt, &mut other);
+        assert_eq!(found(Way::Closer, &other), None);
+        std::fs::write(&memory, b"cut short").unwrap();
+        assert_eq!(found(Way::Closer, &from_mpt), None);
+        std::fs::remove_file(&memory).unwrap();
+        // The original's way keeps the wait, as the original does.
+        assert_eq!(left_channel(&raw, Way::Original).unwrap().0[1], 1e-5f32 as f64);
+    }
+
+    /// The expected numbers came out of the original program's own routine, given the same sound.
     #[test]
     fn agrees_with_the_original() {
         let x: Vec<f64> = (0..500).map(|i| i as f64).map(|i| (4e6 * (-i / 60.0).exp() * (i / 9.0).cos()).round() / 8388608.0).collect();
@@ -892,17 +978,27 @@ mod tests {
             let before = x.clone();
             f.run(&before, &mut x);
         }
-        let job = Job { closer: true, ..Job::default() };
         let (goal, bright) = target(&x);
-        let first = fit(&job, &goal, bright).unwrap();
-        let plain = layout(&first);
-        let sent = layout(&closer::improve(&job, &goal, first).unwrap());
-        assert_eq!(sent.len(), 119);
-        assert!(job.percent() < 100);
-        assert!(sent[87..].iter().all(|p| (p * 16384.0) as usize % ECHO_STEP == 0 && *p * 16384.0 < ECHO_SPAN as f32));
-        let (before, after) = (decibels_apart(&played(&plain, 16384), &goal), decibels_apart(&played(&sent, 16384), &goal));
-        println!("{before:.2} dB, then {after:.2} dB");
-        assert!(after < 0.6 * before, "{before} dB, then {after} dB");
+        let plain = layout(&fit(&Job::default(), &goal, bright).unwrap());
+        let before = decibels_apart(&played(&plain, 16384), &goal);
+        for way in [Way::Closer, Way::Experimental] {
+            let job = Job { way, ..Job::default() };
+            let sent = layout(&closer::improve(&job, &goal, fit(&job, &goal, bright).unwrap()).unwrap());
+            assert_eq!(sent.len(), 119);
+            assert!(job.percent() < 100);
+            assert!(sent.iter().all(|v| v.is_finite()));
+            assert!(sent[87..].iter().all(|p| (p * 16384.0) as usize % ECHO_STEP == 0 && *p * 16384.0 < ECHO_SPAN as f32));
+            let after = decibels_apart(&played(&sent, 16384), &goal);
+            println!("{way:?}: {before:.2} dB, then {after:.2} dB");
+            assert!(after < 0.6 * before, "{way:?}: {before} dB, then {after} dB");
+            // Only the experimental way touches the filters the original leaves empty...
+            assert_eq!(sent[..15] == plain[..15], way == Way::Closer);
+            // ...and a unit that skips them plays no pitch much louder than meant.
+            let mut skipped = sent.clone();
+            skipped[..15].copy_from_slice(&plain[..15]);
+            let loudest = |s: &[f32]| spectrum(&played(s, 16384)).iter().map(|c| c.re * c.re + c.im * c.im).fold(0.0, f64::max).sqrt();
+            assert!(loudest(&skipped) <= 2.01 * loudest(&sent));
+        }
     }
 
     #[test]

@@ -3,11 +3,10 @@
 
 use crate::files::{self, Store};
 use crate::host::emit;
-use crate::ir::Converter;
+use crate::ir::{Converter, Way};
 use crate::midi::{Event, Midi};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf, MAIN_SEPARATOR, MAIN_SEPARATOR_STR};
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::Mutex;
 
 /// Smallest (and first) size of the interface, as in the original window.
@@ -15,6 +14,13 @@ pub const WIDTH: i32 = 1350;
 pub const HEIGHT: i32 = 680;
 /// What the interface looks for to know it runs inside a host.
 pub const HOST_MARK: &str = "roland.quattro(Win)";
+/// What the person is told before choosing how a recording is converted.
+pub const WAYS: &str = "The GT-1000 doesn't keep the IR: it keeps an imitation of it.\n\n\
+    \u{2022} Like the original: the same result as the Windows program.\n\
+    \u{2022} Closer: searches for longer for the imitation most like the IR.";
+pub const EXPERIMENTAL: &str = "\u{2022} Experimental: a little closer still, and slower. It uses three filters the Windows\n\
+    program always leaves empty, and nobody knows yet whether the GT-1000 plays them.\n\
+    Turn the volume down first, and load it into a slot you don't need.";
 pub const SHOP: &str = "bosstoneexchange.com";
 
 // What the interface is told about the shop page.
@@ -58,7 +64,7 @@ pub struct Calls {
     store: Store,
     converter: Converter,
     /// How the person asked for the chosen recording to be converted.
-    pub closer: AtomicBool,
+    pub way: Mutex<Way>,
     temp: PathBuf,
 }
 
@@ -95,8 +101,8 @@ impl Calls {
         Calls {
             midi: Mutex::new(midi),
             store: Store::new(config.to_path_buf()),
-            converter: Converter::default(),
-            closer: AtomicBool::new(false),
+            converter: Converter::new(crate::files::own_folders().0.join("known-irs")),
+            way: Mutex::default(),
             temp: std::env::temp_dir().join(format!("estudio-gt-{}", std::process::id())),
         }
     }
@@ -208,7 +214,7 @@ impl Calls {
             ("convert", Some("cancel")) => self.converter.cancel(),
             ("convert", None) => {
                 let _ = std::fs::create_dir_all(&self.temp);
-                self.converter.start(path.into(), self.temp.join("RLD00000.tmp"), self.closer.load(Relaxed), |v| tell("convert", v));
+                self.converter.start(path.into(), self.temp.join("RLD00000.tmp"), *self.way.lock().unwrap(), |v| tell("convert", v));
             }
             _ => {}
         }

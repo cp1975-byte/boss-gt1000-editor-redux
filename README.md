@@ -19,7 +19,7 @@ IR conversion. Nothing of the original editor is included in this project.
 
 ## Install
 
-Download the file for your system from [Releases](../../releases).
+Download the file for your system from [Releases](../../releases). What changed in each version is in [NEWS.md](NEWS.md).
 
 | System | File | What to do |
 |---|---|---|
@@ -58,10 +58,16 @@ Back up your unit before writing to it.
 ## IR conversion
 
 The GT-1000 doesn't keep the IR: it keeps an imitation made of filters, resonances and echoes. When you
-choose a `.wav`, there are two ways to make it:
+choose a `.wav`, there are three ways to make it:
 
 - **Like the original**: the same result as the Windows program.
 - **Closer**: searches for longer for the imitation most like the IR.
+- **Experimental**: a little closer still, and slower. It uses three filters the original always leaves
+  empty, and it isn't known yet whether the GT-1000 plays them. Turn the volume down first, and load it
+  into a slot you don't need.
+
+RAW and MPT (minimum phase) versions of an IR give the same sound: every way removes the delay before
+converting, as the original does, and the last two reuse the result when they recognise the same IR.
 
 Details are in [MECHANICS.md](MECHANICS.md).
 

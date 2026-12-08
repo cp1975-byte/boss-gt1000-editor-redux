@@ -665,6 +665,83 @@
    "value": 256,
    "unit": "",
    "estimated": true
+  },
+  {
+   "name": "Skipped before the sound, under its peak by",
+   "group": "Closer IR conversion (own)",
+   "value": 60,
+   "unit": "dB",
+   "estimated": true
+  },
+  {
+   "name": "Filters used that the original leaves empty",
+   "group": "Experimental IR conversion (own)",
+   "value": 3,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Lowest peak pitch",
+   "group": "Experimental IR conversion (own)",
+   "value": 80,
+   "unit": "Hz",
+   "estimated": true
+  },
+  {
+   "name": "Highest peak pitch",
+   "group": "Experimental IR conversion (own)",
+   "value": 12000,
+   "unit": "Hz",
+   "estimated": true
+  },
+  {
+   "name": "Smallest peak width",
+   "group": "Experimental IR conversion (own)",
+   "value": 30,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Largest peak width",
+   "group": "Experimental IR conversion (own)",
+   "value": 1200,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Most change by the three peaks together",
+   "group": "Experimental IR conversion (own)",
+   "value": 6,
+   "unit": "dB",
+   "estimated": true
+  },
+  {
+   "name": "Searches after the closer one",
+   "group": "Experimental IR conversion (own)",
+   "value": 4,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Same recording under this difference",
+   "group": "Remembered IR results (own)",
+   "value": 0.0001,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Pitches count fully down to, under the loudest",
+   "group": "Remembered IR results (own)",
+   "value": 40,
+   "unit": "dB",
+   "estimated": true
+  },
+  {
+   "name": "Results kept",
+   "group": "Remembered IR results (own)",
+   "value": 500,
+   "unit": "",
+   "estimated": true
   }
  ]
 }

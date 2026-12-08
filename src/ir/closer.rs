@@ -5,11 +5,14 @@
 //! the original searches, echoes only at the places it uses. The differences are that closeness
 //! is judged in proportion to how loud each pitch is, at pitches spread evenly by ear, and that
 //! echoes and resonance levels are worked out together for each choice of settings.
+//!
+//! The experimental way also uses the three filters the original always leaves empty. Whether
+//! the unit plays them isn't known.
 
 use super::*;
 
 /// Pitches compared, evenly spread by ear between these two (Hz).
-const PITCHES: usize = 500;
+pub(super) const PITCHES: usize = 500;
 const LOWEST: f64 = 40.0;
 const HIGHEST: f64 = 20000.0;
 /// Pitches quieter than the loudest by more than this many dB count less and less.
@@ -25,14 +28,26 @@ const RING_TOP: i32 = 7;
 /// Random changes tried: rounds, and how many in each.
 const ROUNDS: usize = 300;
 const TRIES: usize = 256;
+/// The experimental way searches this many times from different places, and keeps the best.
+const STARTS: usize = 4;
+/// Settings without and with the filters the original leaves empty.
+const USUAL: usize = 16;
+const ALL: usize = 25;
+/// Together those filters change no pitch by more than this many dB either way, so a unit that
+/// skips them can't play anything much louder than meant.
+const EXTRA_MOST: i32 = 6;
 
-/// High-pass pitch and width; peak and shelf pitch, width and gain; each resonance's pitch and ms.
-type Settings = [i32; 16];
-const RANGES: [(i32, i32); 16] = [
+/// High-pass pitch and width; peak and shelf pitch, width and gain; each resonance's pitch and
+/// ms; pitch, width and gain of a peak in each filter the original leaves empty.
+type Settings = [i32; ALL];
+const RANGES: [(i32, i32); ALL] = [
     (20, 300), (50, 500),
     (200, 2000), (20, 400), (-24, 0),
     (1000, 10000), (50, 400), (-90, 0),
     (50, 400), (5, 230), (50, 400), (5, 230), (50, 400), (5, 230), (50, 400), (5, 230),
+    (80, 12000), (30, 1200), (-EXTRA_MOST, EXTRA_MOST),
+    (80, 12000), (30, 1200), (-EXTRA_MOST, EXTRA_MOST),
+    (80, 12000), (30, 1200), (-EXTRA_MOST, EXTRA_MOST),
 ];
 
 impl Complex {
@@ -56,8 +71,29 @@ fn filters(s: &Settings) -> [Biquad; 3] {
     ]
 }
 
+/// The peaks in the filters the original leaves empty. One without gain stays empty.
+fn extras(s: &Settings) -> [Biquad; 3] {
+    [0, 1, 2].map(|i| match s[USUAL + 3 * i..] {
+        [_, _, 0, ..] => Biquad::NOTHING,
+        [f, q, g, ..] => Biquad::peak(warp(f), q, gain(g)),
+        _ => unreachable!(),
+    })
+}
+
 fn ring(s: &Settings, i: usize) -> Ring {
     Ring::new(s[8 + 2 * i], s[9 + 2 * i])
+}
+
+/// How much an error counts at each pitch, from the recording's power there: in proportion, but
+/// less at pitches quieter than the loudest by more than `quiet` dB.
+pub(super) fn weights(power: impl Iterator<Item = f64> + Clone, quiet: f64) -> Vec<f64> {
+    let least = power.clone().fold(0.0, f64::max) * 10f64.powf(-quiet / 10.0);
+    power.map(|p| 1.0 / p.max(least)).collect()
+}
+
+/// The recording's level at each pitch compared.
+pub(super) fn levels(goal: &[f64]) -> Vec<f32> {
+    Goal::new(goal).sound.iter().map(|c| c.along(*c).sqrt() as f32).collect()
 }
 
 /// The recording at the pitches compared.
@@ -72,6 +108,8 @@ struct Goal {
 /// One choice of settings at those pitches: the filters, and the four resonances before them.
 struct Shape {
     filter: Vec<Complex>,
+    /// Whether the extra filters keep to `EXTRA_MOST`.
+    safe: bool,
     rings: Vec<Vec<Complex>>,
 }
 
@@ -94,9 +132,8 @@ impl Goal {
         };
         let sound: Vec<Complex> = turns.iter().map(hear).collect();
         let power = |c: &Complex| c.along(*c);
-        let least = sound.iter().map(power).fold(0.0, f64::max) * 10f64.powf(-QUIET / 10.0);
         Goal {
-            weight: sound.iter().map(|c| 1.0 / power(c).max(least)).collect(),
+            weight: weights(sound.iter().map(power), QUIET),
             places: (0..PLACES).map(|k| turns.iter().map(|&w| at(w, k * ECHO_STEP)).collect()).collect(),
             turns,
             sound,
@@ -120,8 +157,21 @@ impl Goal {
             let (b, a) = ring(s, i).as_filter();
             self.response(&Biquad { b, a })
         });
+        let mut filter: Vec<Complex> = (0..PITCHES).map(|i| high_pass[i].times(peak[i]).times(shelf[i].times(shelf[i]))).collect();
+        let mut safe = true;
+        if s[USUAL..].chunks(3).any(|e| e[2] != 0) {
+            let [a, b, c] = extras(s).map(|f| self.response(&f));
+            let most = gain(EXTRA_MOST) * 1.001;
+            for (i, f) in filter.iter_mut().enumerate() {
+                let extra = a[i].times(b[i]).times(c[i]);
+                let size = extra.along(extra).sqrt();
+                safe &= size <= most && size >= 1.0 / most;
+                *f = f.times(extra);
+            }
+        }
         Shape {
-            filter: (0..PITCHES).map(|i| high_pass[i].times(peak[i]).times(shelf[i].times(shelf[i]))).collect(),
+            filter,
+            safe,
             rings: rings.collect(),
         }
     }
@@ -142,6 +192,9 @@ impl Goal {
     /// most is added and all levels follow (least squares, by growing a Cholesky factor).
     fn solve(&self, s: &Settings) -> (f64, Levels) {
         let shape = self.shape(s);
+        if !shape.safe {
+            return (f64::INFINITY, Vec::new());
+        }
         let loud: Vec<f64> = shape.filter.iter().zip(&self.weight).map(|(f, w)| f.along(*f) * w).collect();
         let wanted: Vec<Complex> = (0..PITCHES)
             .map(|i| {
@@ -218,12 +271,12 @@ impl Goal {
         Ok(best.error < before * 0.9995)
     }
 
-    /// Moves one setting at a time, in smaller and smaller steps.
-    fn settle(&self, job: &Job, best: &mut Found) -> Result<(), Refused> {
+    /// Moves one of the first `free` settings at a time, in smaller and smaller steps.
+    fn settle(&self, job: &Job, best: &mut Found, free: usize) -> Result<(), Refused> {
         let mut reach = 0.3;
         while reach > 0.004 {
             let mut tries = Vec::new();
-            for (i, (low, high)) in RANGES.into_iter().enumerate() {
+            for (i, (low, high)) in RANGES.into_iter().enumerate().take(free) {
                 let now = best.settings[i];
                 // In proportion to the setting; gains, which pass through 0, by a fixed size.
                 let size = reach * if low < 0 { 24.0 } else { now as f64 };
@@ -242,8 +295,21 @@ impl Goal {
         }
         Ok(())
     }
+
+    /// Tries random changes to the first `free` settings, then settles. `done` is told after
+    /// each round.
+    fn search(&self, job: &Job, best: &mut Found, free: usize, dice: &mut Dice, mut done: impl FnMut()) -> Result<(), Refused> {
+        self.settle(job, best, free)?;
+        for _ in 0..ROUNDS {
+            let tries: Vec<Settings> = (0..TRIES).map(|n| dice.shake(&best.settings, n, free)).collect();
+            self.pick(job, &tries, best)?;
+            done();
+        }
+        self.settle(job, best, free)
+    }
 }
 
+#[derive(Clone)]
 struct Found {
     error: f64,
     settings: Settings,
@@ -261,11 +327,11 @@ impl Dice {
         (self.0 >> 11) as f64 / (1u64 << 53) as f64
     }
 
-    /// `s` with about a quarter of the settings moved, by less for a higher `n`.
-    fn shake(&mut self, s: &Settings, n: usize) -> Settings {
+    /// `s` with about a quarter of its first `free` settings moved, by less for a higher `n`.
+    fn shake(&mut self, s: &Settings, n: usize, free: usize) -> Settings {
         let reach = 0.5f64.powi((n % 8) as i32);
         let mut out = *s;
-        for (v, (low, high)) in out.iter_mut().zip(RANGES) {
+        for (v, (low, high)) in out.iter_mut().zip(RANGES).take(free) {
             if self.roll() < 0.25 {
                 *v = (*v as f64 + (self.roll() - 0.5) * reach * (high - low) as f64).round() as i32;
                 *v = (*v).clamp(low, high);
@@ -283,19 +349,30 @@ pub(super) fn improve(job: &Job, goal: &[f64], fit: Fit) -> Result<Fit, Refused>
     let mut start: Settings = [
         hf, hq, pf, pq, pg, sf, sq, sg,
         r[0].pitch, r[0].ms, r[1].pitch, r[1].ms, r[2].pitch, r[2].ms, r[3].pitch, r[3].ms,
+        300, 100, 0, 1500, 100, 0, 6000, 100, 0,
     ];
     start.iter_mut().zip(RANGES).for_each(|(v, (low, high))| *v = (*v).clamp(low, high));
 
     let (error, levels) = goal.solve(&start);
-    let mut best = Found { error, settings: start, levels };
-    goal.settle(job, &mut best)?;
+    let first = Found { error, settings: start, levels };
     let mut dice = Dice(88_172_645_463_325_252);
-    for round in 0..ROUNDS {
-        let tries: Vec<Settings> = (0..TRIES).map(|n| dice.shake(&best.settings, n)).collect();
-        goal.pick(job, &tries, &mut best)?;
-        job.polished.store((100 * round / ROUNDS) as i32, Relaxed);
+    let starts = if job.way == Way::Experimental { STARTS } else { 0 };
+    let mut rounds = 0;
+    let mut done = || {
+        job.polished.store((100 * rounds / ((1 + starts) * ROUNDS)) as i32, Relaxed);
+        rounds += 1;
+    };
+    let mut best = first.clone();
+    goal.search(job, &mut best, USUAL, &mut dice, &mut done)?;
+    // One search goes on from the closer way's result, so this is never further off than that.
+    let usual = best.clone();
+    for n in 0..starts {
+        let mut found = if n == 0 { usual.clone() } else { first.clone() };
+        goal.search(job, &mut found, ALL, &mut dice, &mut done)?;
+        if found.error < best.error {
+            best = found;
+        }
     }
-    goal.settle(job, &mut best)?;
 
     let mut before: Levels = (0..PLACES).map(|k| fit.echoes.get(k * ECHO_STEP).copied().unwrap_or(0.0)).collect();
     before.extend(r.iter().map(|r| r.level));
@@ -306,5 +383,5 @@ pub(super) fn improve(job: &Job, goal: &[f64], fit: Fit) -> Result<Fit, Refused>
     let mut echoes = vec![0.0; ECHO_SPAN];
     (0..PLACES).for_each(|k| echoes[k * ECHO_STEP] = best.levels[k]);
     let rings = [0, 1, 2, 3].map(|i| Ring { level: best.levels[PLACES + i], ..ring(&best.settings, i) });
-    Ok(Fit { high_pass, peak, shelf, rings, echoes, ..fit })
+    Ok(Fit { extras: extras(&best.settings), high_pass, peak, shelf, rings, echoes, ..fit })
 }

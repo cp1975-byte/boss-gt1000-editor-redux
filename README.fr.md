@@ -19,7 +19,7 @@ boutique de sons et la conversion d'IR. Ce projet ne contient rien de l'éditeur
 
 ## Installer
 
-Téléchargez le fichier de votre système dans [Releases](../../releases).
+Téléchargez le fichier de votre système dans [Releases](../../releases). Ce qui a changé dans chaque version est dans les [nouveautés](NEWS.md).
 
 | Système | Fichier | Que faire |
 |---|---|---|
@@ -60,10 +60,17 @@ Faites une sauvegarde du pédalier avant d'y enregistrer quoi que ce soit.
 ## Conversion d'IR
 
 La GT-1000 ne garde pas l'IR : elle garde une imitation faite de filtres, de résonances et d'échos. Quand
-vous choisissez un `.wav`, il y a deux façons de la faire :
+vous choisissez un `.wav`, il y a trois façons de la faire :
 
 - **Like the original** (comme l'original) : le même résultat que le programme Windows.
 - **Closer** (plus fidèle) : cherche plus longtemps l'imitation la plus proche de l'IR.
+- **Experimental** (expérimentale) : encore un peu plus fidèle, et plus lente. Elle utilise trois filtres que
+  l'original laisse toujours vides, et on ne sait pas encore si la GT-1000 les joue. Baissez d'abord le
+  volume et chargez-la dans un emplacement dont vous n'avez pas besoin.
+
+Les versions RAW et MPT (phase minimale) d'un IR donnent le même son : toutes les façons enlèvent le retard
+avant de convertir, comme le fait l'original, et les deux dernières réutilisent le résultat quand elles
+reconnaissent le même IR.
 
 Les détails sont dans [MECHANICS.md](MECHANICS.md) (en anglais).
 
