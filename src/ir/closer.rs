@@ -6,8 +6,8 @@
 //! is judged in proportion to how loud each pitch is, at pitches spread evenly by ear, and that
 //! echoes and resonance levels are worked out together for each choice of settings.
 //!
-//! The experimental way also uses the three filters the original always leaves empty. Whether
-//! the unit plays them isn't known.
+//! The experimental way also uses the three filters the original always leaves empty. The unit's
+//! own cabinets use them, and its firmware loads a person's IR the same way (see MECHANICS.md).
 
 use super::*;
 
@@ -34,7 +34,7 @@ const STARTS: usize = 4;
 const USUAL: usize = 16;
 const ALL: usize = 25;
 /// Together those filters change no pitch by more than this many dB either way, so a unit that
-/// skips them can't play anything much louder than meant.
+/// skips them can't play anything much louder than meant. More room gave nothing clear.
 const EXTRA_MOST: i32 = 6;
 
 /// High-pass pitch and width; peak and shelf pitch, width and gain; each resonance's pitch and

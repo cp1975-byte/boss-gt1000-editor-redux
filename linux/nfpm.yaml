@@ -1,5 +1,5 @@
 # The .deb, .rpm and pacman packages. Run from the project folder after `cargo build --release`:
-#   VERSION=0.2.0 OWNER=you REPOSITORY=you/project nfpm package -f linux/nfpm.yaml -p deb -t .
+#   VERSION=0.2.1 OWNER=you REPOSITORY=you/project nfpm package -f linux/nfpm.yaml -p deb -t .
 # It expects the program, LICENSES.txt and the program's page in pronto/estudio-gt.
 name: estudio-gt
 arch: amd64

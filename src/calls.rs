@@ -18,8 +18,9 @@ pub const HOST_MARK: &str = "roland.quattro(Win)";
 pub const WAYS: &str = "The GT-1000 doesn't keep the IR: it keeps an imitation of it.\n\n\
     \u{2022} Like the original: the same result as the Windows program.\n\
     \u{2022} Closer: searches for longer for the imitation most like the IR.";
-pub const EXPERIMENTAL: &str = "\u{2022} Experimental: a little closer still, and slower. It uses three filters the Windows\n\
-    program always leaves empty, and nobody knows yet whether the GT-1000 plays them.\n\
+pub const EXPERIMENTAL: &str = "\u{2022} Experimental: a little closer still, and slower. Of the seven filters the GT-1000\n\
+    plays, the Windows program always leaves three empty for your IRs. Most of the unit's own\n\
+    cabinets use them (747 of 913 in its firmware), and this way uses them too.\n\
     Turn the volume down first, and load it into a slot you don't need.";
 pub const SHOP: &str = "bosstoneexchange.com";
 

@@ -742,6 +742,27 @@
    "value": 500,
    "unit": "",
    "estimated": true
+  },
+  {
+   "name": "Places for a person's IRs",
+   "group": "GT-1000 firmware (read, not used)",
+   "value": 16,
+   "unit": "",
+   "source": "firmware 4.02, C1A 0x0C13A7DC"
+  },
+  {
+   "name": "Bytes before the numbers in each place",
+   "group": "GT-1000 firmware (read, not used)",
+   "value": 16,
+   "unit": "bytes",
+   "source": "firmware 4.02, C1B 0x0110E1CC"
+  },
+  {
+   "name": "Numbers copied unchanged to the sound processor",
+   "group": "GT-1000 firmware (read, not used)",
+   "value": 119,
+   "unit": "",
+   "source": "firmware 4.02, C1B 0x0110E1CC"
   }
  ]
 }

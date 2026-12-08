@@ -1,6 +1,6 @@
 [package]
 name = "estudio-gt"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "Runs the GT-1000 editor you already own on Linux, Windows and macOS."
 

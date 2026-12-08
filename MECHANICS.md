@@ -129,8 +129,9 @@ from 7.1 to 9 kHz; this way is within 0.4 dB and 2.3 dB too loud there. This way
 ### The experimental conversion (own choice)
 
 The original always sends its first three filters empty. This way puts a peak in each: 80 Hz to 12 kHz,
-width 30 to 1200, gain -6 to 6 dB. Everything else keeps the closer way's limits. **Whether the unit plays
-those three filters isn't known.**
+width 30 to 1200, gain -6 to 6 dB. Everything else keeps the closer way's limits. The unit's own cabinets use
+those three filters, and its firmware loads a person's IR the same way (see below). **It hasn't been measured
+on a unit.**
 
 - Together the three peaks change none of the compared pitches by more than 6 dB, so a unit that skips them
   plays nothing much louder than meant.
@@ -139,6 +140,29 @@ those three filters isn't known.**
 
 Computed for the same recording: 0.40 dB from it, against 0.41 dB the closer way. It took about 19 seconds
 on the computer it was written on.
+
+Letting the three peaks go from -18 to 8 dB, which the unit's own cabinets do, was tried with 12 searches each
+on three recordings (two cabinets): no clear gain (0.34 to 0.58 dB, against 0.39 to 0.63), so the limit stayed.
+
+### What the unit does with an IR (read from its firmware)
+
+Source: the GT-1000 firmware 4.02, read without running it. No code or cabinet data from it is in this program.
+
+| Read in the firmware | Value |
+|---|---|
+| Places for a person's IRs | 16 |
+| Size of each | 492 bytes: 16, then the 119 numbers |
+| Factory cabinets | the same 119 numbers each |
+
+- For a person's IR and for a factory cabinet, the same routine copies all 119 numbers, one by one and
+  unchanged, to the same places in the sound processor.
+- Of 913 factory records measured (many are repeats), 747 use at least one of the three filters the original
+  leaves empty for IRs, and 579 use all three.
+- With a person's IR, the filters that imitate the microphone for factory cabinets are set to do nothing.
+- Not read: the main program, which receives the IR from the computer. Its code is encrypted (no recognisable
+  format, near-maximum randomness, and simple unscrambling reveals no code), so it was not opened: that needs
+  the unit's key and would defeat the maker's protection. It could still check or change the numbers before
+  they get here.
 
 ### RAW and MPT recordings
 

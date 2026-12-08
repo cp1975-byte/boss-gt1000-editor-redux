@@ -1,5 +1,36 @@
 # News
 
+## 0.2.1
+
+**English**
+
+- The GT-1000's firmware (4.02) was read. Of the seven filters the unit plays, the official editor always
+  leaves three empty for your IRs; most of the unit's own cabinets use them (747 of 913). *Experimental* uses
+  them too, and the program now says so. Both go through the same path in the unit.
+- No conversion has changed: there's no need to convert your IRs again.
+
+**Português**
+
+- Foi lido o firmware da GT-1000 (4.02). Dos sete filtros que a pedaleira toca, o editor oficial deixa sempre
+  três vazios nos seus IRs; a maioria das colunas da própria pedaleira usa-os (747 de 913). A *Experimental*
+  também os usa, e o programa agora di-lo. Ambos seguem o mesmo caminho na pedaleira.
+- Nenhuma conversão mudou: não precisa de converter os seus IRs outra vez.
+
+**Español**
+
+- Se leyó el firmware de la GT-1000 (4.02). De los siete filtros que reproduce la pedalera, el editor oficial
+  deja siempre tres vacíos en sus IR; la mayoría de los altavoces de la propia pedalera los usa (747 de 913).
+  *Experimental* también los usa, y el programa ahora lo dice. Ambos siguen el mismo camino en la pedalera.
+- Ninguna conversión ha cambiado: no hace falta convertir de nuevo sus IR.
+
+**Français**
+
+- Le firmware de la GT-1000 (4.02) a été lu. Sur les sept filtres que joue le pédalier, l'éditeur officiel en
+  laisse toujours trois vides pour vos IR ; la plupart des baffles du pédalier lui-même les utilisent (747 sur
+  913). *Experimental* les utilise aussi, et le programme le dit désormais. Les deux suivent le même chemin
+  dans le pédalier.
+- Aucune conversion n'a changé : inutile de convertir à nouveau vos IR.
+
 ## 0.2.0
 
 **English**

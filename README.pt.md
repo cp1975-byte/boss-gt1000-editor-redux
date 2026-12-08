@@ -64,8 +64,9 @@ A GT-1000 não guarda o IR: guarda uma imitação feita com filtros, ressonânci
 
 - **Like the original** (como o original): o mesmo resultado que o programa do Windows.
 - **Closer** (mais fiel): procura durante mais tempo a imitação mais parecida com o IR.
-- **Experimental**: um pouco mais fiel ainda, e mais lenta. Usa três filtros que o original deixa sempre
-  vazios, e ainda não se sabe se a GT-1000 os toca. Baixe primeiro o volume e carregue-a num espaço de que
+- **Experimental**: um pouco mais fiel ainda, e mais lenta. Dos sete filtros que a GT-1000 toca, o
+  original deixa sempre três vazios nos seus IRs. A maioria das colunas da própria pedaleira usa-os (747 de
+  913 no firmware 4.02), e esta maneira também. O firmware carrega ambos da mesma forma; ainda não foi medido numa pedaleira, por isso baixe primeiro o volume e carregue-a num espaço de que
   não precise.
 
 As versões RAW e MPT (fase mínima) de um IR dão o mesmo som: todas as maneiras tiram o atraso antes de

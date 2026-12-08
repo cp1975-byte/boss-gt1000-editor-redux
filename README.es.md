@@ -63,9 +63,10 @@ hay tres maneras de hacerla:
 
 - **Like the original** (como el original): el mismo resultado que el programa de Windows.
 - **Closer** (más fiel): busca durante más tiempo la imitación más parecida al IR.
-- **Experimental**: un poco más fiel todavía, y más lenta. Usa tres filtros que el original deja siempre
-  vacíos, y aún no se sabe si la GT-1000 los reproduce. Baje antes el volumen y cárguela en un espacio que
-  no necesite.
+- **Experimental**: un poco más fiel todavía, y más lenta. De los siete filtros que la GT-1000 reproduce,
+  el original deja siempre tres vacíos en sus IR. La mayoría de los altavoces de la propia pedalera los usa
+  (747 de 913 en el firmware 4.02), y esta manera también. El firmware carga ambos de la misma forma; aún no se ha medido en una pedalera, así que baje antes el volumen y cárguela en un espacio
+  que no necesite.
 
 Las versiones RAW y MPT (fase mínima) de un IR dan el mismo sonido: todas las maneras quitan el retardo antes de
 convertir, como hace el original, y las dos últimas reutilizan el resultado cuando reconocen el mismo IR.
