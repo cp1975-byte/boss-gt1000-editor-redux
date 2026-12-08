@@ -1,6 +1,7 @@
 //! Runs the GT-1000 editor the person already owns, on Linux, Windows and macOS.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod blocks;
 mod bundle;
 mod calls;
 #[cfg(target_os = "linux")]

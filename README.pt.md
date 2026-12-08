@@ -11,6 +11,18 @@ a conversão de IR. Nada do editor original vem neste projeto.
 > Projeto independente, sem ligação à Roland nem à BOSS. Os nomes são dos seus donos. Leia os termos de
 > utilização do editor oficial antes de usar ou partilhar.
 
+## Novidades da 0.3.0
+
+- **Biblioteca de blocos**: guarde as definições de um só bloco (um amp, um delay, um FX...) e carregue-as em
+  qualquer patch. Veja [Biblioteca de blocos](#biblioteca-de-blocos).
+- **163 blocos prontos**, só com efeitos que a GT-1000 tem. 66 procuram o som de unidades conhecidas: o chorus
+  Dimension, o Rockman, ecos de fita, overdrives clássicos, phasers, flangers...
+- **Keep the silence**, uma nova conversão de IR que mantém o silêncio do início dos IRs RAW, para misturar
+  dois da mesma sessão. Veja [Conversão de IR](#conversão-de-ir).
+
+Os blocos prontos e a nova conversão ainda não foram ouvidos numa GT-1000: comece com o volume baixo. As
+versões anteriores estão nas [novidades](NEWS.md).
+
 ## O que é preciso
 
 - O ficheiro `.exe` do editor oficial da GT-1000 **para Windows** (testado com a versão 4.1.1), também em
@@ -51,26 +63,76 @@ As poucas mensagens do próprio programa estão em inglês.
 | Abrir a loja de timbres | sim | ainda não | ainda não |
 | Entrar na conta da loja, descarregar e enviar timbres | ainda não | ainda não | ainda não |
 | Gravar um patch na GT-1000 | ainda não | ainda não | ainda não |
+| Guardar e carregar blocos, com uma página de teste automática | sim | ainda não | ainda não |
+| Carregar um bloco numa GT-1000 | ainda não | ainda não | ainda não |
 
 Ainda ninguém o experimentou num Mac com o editor oficial. Se o fizer, conte como correu em
 [Issues](../../issues).
 
 Faça uma cópia de segurança da pedaleira antes de gravar nela.
 
+## Biblioteca de blocos
+
+A página de cada bloco (amp, delay, FX, reverb...) tem um botão **LIBRARY** ao lado de STOMPBOX. Guarda
+as definições só desse bloco num ficheiro próprio, como a biblioteca de blocos das unidades Fractal, para
+as carregar depois no mesmo tipo de bloco de qualquer patch: um amp guardado do AMP 1 carrega no AMP 2,
+um FX do FX 1 no FX 4.
+
+- **Save** (guardar): escreva um nome e carregue em Save. Se o nome já existir, pergunta antes de o
+  substituir.
+- **Load** (carregar): escolha um bloco e carregue em Load (ou clique duas vezes). O editor e a pedaleira
+  mudam logo, como quando roda um botão; grave o patch para o manter. O bloco fica ligado ou desligado
+  como estava.
+- **Open folder** (abrir pasta): os ficheiros ficam em *Documentos/Estudio GT Blocks*, uma pasta por tipo
+  de bloco. Ficheiros de outras pessoas copiados para lá aparecem na lista.
+
+A lista tem também 163 blocos **prontos** (READY-MADE), a seguir aos seus: 15 compressores, 23 chorus, 24
+distorções, 3 supressores de ruído, 8 equalizadores, 10 delays, 18 master delays, 15 reverbs e 47 FX
+(phaser, flanger, tremolo, vibe, rotary, detune, oitavas...). Só usam efeitos que a GT-1000 tem. Ao
+escolher um, diz para que serve; dois dos delays seguem o tempo do patch. Um FX pronto muda só o seu
+próprio efeito no bloco.
+
+66 deles, em **LIKE REAL UNITS**, procuram o som de pedais e racks conhecidos: os quatro botões do chorus
+Dimension, o chorus e o eco do Rockman, ecos de fita e de tambor, overdrives e fuzzes clássicos, phasers,
+flangers, detuners... O MECHANICS.md diz em que unidade cada um se inspira e de onde vêm os números. Quando
+a GT-1000 tem o seu próprio modelo da unidade, o bloco usa-o; os outros aproximam-se com os efeitos gerais
+e não vão soar iguais. Os ecos de fita e de tambor precisam da versão 2.00 da GT-1000 ou mais recente.
+
+Todos são pontos de partida feitos para este projeto. Muitos foram orientados pelas definições dos blocos
+para Fractal que Leon Todd partilha, convertidas por estimativa para os controlos da GT-1000. Nem Leon Todd
+nem os fabricantes dessas unidades participam neste projeto. Ainda ninguém ouviu os blocos numa GT-1000:
+comece com o volume baixo e ajuste.
+
+A GT-1000 tem de estar ligada. Um bloco que usa um STOMPBOX no patch não é guardado nem carregado
+enquanto o STOMPBOX não estiver em OFF, para nunca mudar as definições do próprio stompbox. O STOMPBOX da
+GT-1000 guarda dez definições por tipo de efeito dentro da pedaleira; a biblioteca guarda quantas quiser,
+no computador.
+
+Carregar numa GT-1000 ligada ainda não foi experimentado numa pedaleira.
+
 ## Conversão de IR
 
 A GT-1000 não guarda o IR: guarda uma imitação feita com filtros, ressonâncias e ecos. Ao escolher um
-`.wav` há três maneiras de a fazer:
+`.wav` há quatro maneiras de a fazer:
 
 - **Like the original** (como o original): o mesmo resultado que o programa do Windows.
 - **Closer** (mais fiel): procura durante mais tempo a imitação mais parecida com o IR.
 - **Experimental**: um pouco mais fiel ainda, e mais lenta. Dos sete filtros que a GT-1000 toca, o
   original deixa sempre três vazios nos seus IRs. A maioria das colunas da própria pedaleira usa-os (747 de
-  913 no firmware 4.02), e esta maneira também. O firmware carrega ambos da mesma forma; ainda não foi medido numa pedaleira, por isso baixe primeiro o volume e carregue-a num espaço de que
-  não precise.
+  913 no firmware 4.02), e esta maneira também. O firmware carrega ambos da mesma forma; ainda não foi
+  medido numa pedaleira, por isso baixe primeiro o volume e carregue-a num espaço de que não precise.
+- **Keep the silence** (manter o silêncio): como a Experimental, mas um IR RAW mantém o silêncio do início
+  (até 5 ms). Serve para misturar na pedaleira dois IRs da mesma sessão. Um IR sem esse silêncio (MPT) é
+  convertido como na Experimental. Os mesmos cuidados se aplicam.
 
-As versões RAW e MPT (fase mínima) de um IR dão o mesmo som: todas as maneiras tiram o atraso antes de
-converter, como o original faz, e as duas últimas reutilizam o resultado quando reconhecem o mesmo IR.
+O silêncio no início de um IR RAW está lá de propósito: é o tempo que o som levou até ao microfone (cerca de
+1 ms por cada 34 cm), para que IRs da mesma sessão se misturem como os microfones reais. A própria GT-1000
+não tira nada: quem o tira é a conversão. As três primeiras maneiras tiram-no, como o original, por isso as
+versões RAW e MPT de um IR dão o mesmo som, e as duas últimas dessas reutilizam o resultado quando
+reconhecem o mesmo IR. Sozinho, um IR com esse silêncio só soa mais tarde, não diferente.
+
+Para o manter, a *Keep the silence* começa os ecos mais tarde e deixa de fora as quatro ressonâncias, que
+começam sempre no início. Com três IRs reais ficou mais ou menos tão fiel como a *Closer*.
 
 Os pormenores estão em [MECHANICS.md](MECHANICS.md) (em inglês).
 

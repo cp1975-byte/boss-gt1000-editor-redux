@@ -11,6 +11,18 @@ IR conversion. Nothing of the original editor is included in this project.
 > Independent project, not affiliated with Roland or BOSS. Names belong to their owners. Read the official
 > editor's terms of use before using or sharing this.
 
+## New in 0.3.0
+
+- **Block library**: save the settings of a single block (an amp, a delay, an FX...) and load them into any
+  patch. See [Block library](#block-library).
+- **163 ready-made blocks**, only with effects the GT-1000 has. 66 of them aim at well-known units: the
+  Dimension chorus, the Rockman, tape echoes, classic overdrives, phasers, flangers...
+- **Keep the silence**, a new IR conversion that keeps the silence at the start of RAW IRs, to blend two from
+  the same session. See [IR conversion](#ir-conversion).
+
+The ready-made blocks and the new conversion haven't been heard on a GT-1000 yet: start with the volume low.
+Earlier versions are in the [news](NEWS.md).
+
 ## What you need
 
 - The `.exe` of the official GT-1000 editor **for Windows** (tested with version 4.1.1), on Linux and Mac
@@ -49,26 +61,73 @@ The first time, the program looks for the installed editor. If it doesn't find i
 | Opening the tone shop | yes | not yet | not yet |
 | Signing in to the shop, downloading and uploading tones | not yet | not yet | not yet |
 | Writing a patch to the GT-1000 | not yet | not yet | not yet |
+| Saving and loading blocks, with an automatic test page | yes | not yet | not yet |
+| Loading a block into a GT-1000 | not yet | not yet | not yet |
 
 Nobody has tried it on a Mac with the official editor yet. If you do, please say how it went in
 [Issues](../../issues).
 
 Back up your unit before writing to it.
 
+## Block library
+
+Each block's page (amp, delay, FX, reverb...) has a **LIBRARY** button beside STOMPBOX. It keeps the
+settings of that one block as a file of its own, like the block library of Fractal units, to load later
+into the same kind of block of any patch: an amp saved from AMP 1 loads into AMP 2, an FX from FX 1 into
+FX 4.
+
+- **Save**: type a name and press Save. A name already used asks before it is replaced.
+- **Load**: choose a block and press Load (or double-click it). The editor and the unit change at once,
+  as when you turn a knob; write the patch to keep it. The block stays on or off as it was.
+- **Open folder**: the files are in *Documents/Estudio GT Blocks*, one folder per kind of block. Files
+  copied there from someone else show up in the list.
+
+The list also has 163 **ready-made** blocks, after your own: 15 compressors, 23 choruses, 24 distortions, 3
+noise suppressors, 8 equalizers, 10 delays, 18 master delays, 15 reverbs and 47 FX (phaser, flanger,
+tremolo, vibe, rotary, detune, octave...). They only use effects the GT-1000 has. Choosing one says what
+it's for; two delays follow the patch's tempo. A ready-made FX changes only its own effect in the block.
+
+66 of them, under **LIKE REAL UNITS**, aim at well-known pedals and racks: the four buttons of the Dimension
+chorus, the Rockman's chorus and echo, tape and drum echoes, classic overdrives and fuzzes, phasers,
+flangers, detuners... MECHANICS.md says which unit each one has in mind and where its numbers come from.
+Where the GT-1000 has its own model of the unit, the block uses it; the others get near with the general
+effects, and won't sound the same. The tape and drum echoes need version 2.00 of the GT-1000 or later.
+
+All of them are this project's own starting points. Many were guided by the settings in the Fractal blocks
+Leon Todd shares, converted by estimate to the GT-1000's controls. Neither Leon Todd nor the makers of those
+units have any part in this project. Nobody has listened to the blocks on a GT-1000 yet: start with the
+volume low and adjust.
+
+The GT-1000 must be connected. A block that uses a STOMPBOX in the patch isn't saved or loaded until
+STOMPBOX is set to OFF, so the stompbox's own settings are never changed by it. The GT-1000's
+STOMPBOX keeps ten settings per kind of effect inside the unit; the library keeps as many as you like, on
+the computer.
+
+Loading into a connected GT-1000 hasn't been tried on a unit yet.
+
 ## IR conversion
 
 The GT-1000 doesn't keep the IR: it keeps an imitation made of filters, resonances and echoes. When you
-choose a `.wav`, there are three ways to make it:
+choose a `.wav`, there are four ways to make it:
 
 - **Like the original**: the same result as the Windows program.
 - **Closer**: searches for longer for the imitation most like the IR.
 - **Experimental**: a little closer still, and slower. Of the seven filters the GT-1000 plays, the
   original always leaves three empty for your IRs. Most of the unit's own cabinets use them (747 of 913 in
-  its firmware 4.02), and this way uses them too. The firmware loads both the same way; it
-  hasn't been measured on a unit, so turn the volume down first, and load it into a slot you don't need.
+  its firmware 4.02), and this way uses them too. The firmware loads both the same way; it hasn't been
+  measured on a unit, so turn the volume down first, and load it into a slot you don't need.
+- **Keep the silence**: like Experimental, but a RAW IR keeps the silence at its start (up to 5 ms).
+  Use it to mix two IRs from the same session on the unit. An IR without that silence (MPT) is converted
+  as Experimental. The same precautions apply.
 
-RAW and MPT (minimum phase) versions of an IR give the same sound: every way removes the delay before
-converting, as the original does, and the last two reuse the result when they recognise the same IR.
+The silence at the start of a RAW IR is there on purpose: it is the time the sound took to reach the
+microphone (about 1 ms for every 34 cm), so that IRs from the same session mix like the real microphones.
+The GT-1000 itself removes nothing: the conversion does. The first three ways remove it, as the original
+does, so RAW and MPT versions of an IR give the same sound, and the last two of those reuse the result when
+they recognise the same IR. On its own, an IR with that silence only sounds later, not different.
+
+To keep it, *Keep the silence* starts the echoes later and leaves out the four resonances, which always
+start at the beginning. With three real IRs it came about as close to them as *Closer*.
 
 Details are in [MECHANICS.md](MECHANICS.md).
 

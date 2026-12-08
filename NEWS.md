@@ -1,5 +1,57 @@
 # News
 
+## 0.3.0
+
+**English**
+
+- New block library: the **LIBRARY** button on each block's page saves the settings of that block alone, to load
+  into the same kind of block in any patch.
+- 163 ready-made blocks come with it, only with effects the GT-1000 has. 66 of them, under *LIKE REAL UNITS*, aim
+  at well-known pedals and racks: the Dimension chorus, the Rockman, tape and drum echoes, classic overdrives and
+  fuzzes, phasers, flangers... Many were guided by the Fractal blocks Leon Todd shares.
+- New IR conversion *Keep the silence*: like *Experimental*, but a RAW IR keeps the silence at its start (up to
+  5 ms), to blend two IRs from the same session in the unit. The other conversions haven't changed.
+- None of this has been heard on a GT-1000 yet: start with the volume low, and back up your unit before writing
+  to it.
+
+**Português**
+
+- Nova biblioteca de blocos: o botão **LIBRARY** na página de cada bloco guarda as definições só desse bloco, para
+  as carregar no mesmo tipo de bloco de qualquer patch.
+- Traz 163 blocos prontos, só com efeitos que a GT-1000 tem. 66 deles, em *LIKE REAL UNITS*, procuram o som de
+  pedais e racks conhecidos: o chorus Dimension, o Rockman, ecos de fita e de tambor, overdrives e fuzzes
+  clássicos, phasers, flangers... Muitos foram orientados pelos blocos para Fractal que Leon Todd partilha.
+- Nova conversão de IR *Keep the silence*: como a *Experimental*, mas um IR RAW mantém o silêncio do início (até
+  5 ms), para misturar na pedaleira dois IRs da mesma sessão. As outras conversões não mudaram.
+- Nada disto foi ainda ouvido numa GT-1000: comece com o volume baixo e faça uma cópia de segurança da pedaleira
+  antes de gravar nela.
+
+**Español**
+
+- Nueva biblioteca de bloques: el botón **LIBRARY** en la página de cada bloque guarda los ajustes solo de ese
+  bloque, para cargarlos en el mismo tipo de bloque de cualquier patch.
+- Trae 163 bloques listos, solo con efectos que la GT-1000 tiene. 66 de ellos, en *LIKE REAL UNITS*, buscan el
+  sonido de pedales y racks conocidos: el chorus Dimension, el Rockman, ecos de cinta y de tambor, overdrives y
+  fuzzes clásicos, phasers, flangers... Muchos se guiaron por los bloques para Fractal que comparte Leon Todd.
+- Nueva conversión de IR *Keep the silence*: como *Experimental*, pero un IR RAW mantiene el silencio del inicio
+  (hasta 5 ms), para mezclar en la pedalera dos IR de la misma sesión. Las demás conversiones no han cambiado.
+- Nada de esto se ha escuchado todavía en una GT-1000: empiece con el volumen bajo y haga una copia de seguridad
+  de la pedalera antes de grabar en ella.
+
+**Français**
+
+- Nouvelle bibliothèque de blocs : le bouton **LIBRARY** sur la page de chaque bloc enregistre les réglages de ce
+  seul bloc, pour les charger dans le même type de bloc de n'importe quel patch.
+- Elle contient 163 blocs tout prêts, uniquement avec des effets que la GT-1000 a. 66 d'entre eux, sous *LIKE REAL
+  UNITS*, visent des pédales et des racks connus : le chorus Dimension, le Rockman, des échos à bande et à tambour,
+  des overdrives et fuzz classiques, des phasers, des flangers... Beaucoup ont été guidés par les blocs pour Fractal
+  que partage Leon Todd.
+- Nouvelle conversion d'IR *Keep the silence* : comme *Experimental*, mais un IR RAW garde le silence de son début
+  (jusqu'à 5 ms), pour mélanger dans le pédalier deux IR de la même session. Les autres conversions n'ont pas
+  changé.
+- Rien de tout cela n'a encore été écouté sur une GT-1000 : commencez à bas volume, et sauvegardez votre pédalier
+  avant d'y écrire.
+
 ## 0.2.1
 
 **English**

@@ -216,6 +216,7 @@ fn interface_view(window: &Window, web: &mut WebContext, calls: Arc<Calls>, live
         .with_bounds(whole(window))
         .with_user_agent(format!("{AGENT} {HOST_MARK}"))
         .with_initialization_script_for_main_only(BRIDGE.replace("KEY", &key), true)
+        .with_initialization_script_for_main_only(BLOCK_LIBRARY, true)
         .with_custom_protocol(SCHEME.into(), move |_, request| serve(&calls, &live, &ui, &key, request))
         .with_document_title_changed_handler(|title| soon(Act::Title(title)))
         // Web addresses never replace the interface.
@@ -320,14 +321,18 @@ fn choose(window: &Window, calls: &Calls, live: &Live, config: &Path, task: &Tas
 }
 
 /// How to convert a recording; nothing when the person closed or cancelled a question. The
-/// system's message has room for three buttons, so the experimental way is a second question.
+/// system's message has room for three buttons, so the experimental ways are more questions.
 fn ask_how_to_convert(window: &Window) -> Option<Way> {
     let closer = ask(window, WAYS, "Use the closer conversion?", ["Closer", "Like the original"])?;
     if !closer {
         return Some(Way::Original);
     }
     let experimental = ask(window, &EXPERIMENTAL.replace('\n', " "), "Try the experimental conversion?", ["Experimental", "Closer"])?;
-    Some(if experimental { Way::Experimental } else { Way::Closer })
+    if !experimental {
+        return Some(Way::Closer);
+    }
+    let silence = ask(window, &SILENCE.replace('\n', " "), "Keep the silence at the start of a RAW IR?", ["Keep the silence", "Experimental"])?;
+    Some(if silence { Way::KeepSilence } else { Way::Experimental })
 }
 
 /// Whether the person picked the first of two buttons; nothing when they cancelled.

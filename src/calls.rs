@@ -1,6 +1,7 @@
 //! The calls the interface makes to the system it runs on, answered the same way on every
 //! system. What needs a window or the system's own dialogs is asked of the `Shell`.
 
+use crate::blocks::Library;
 use crate::files::{self, Store};
 use crate::host::emit;
 use crate::ir::{Converter, Way};
@@ -22,7 +23,13 @@ pub const EXPERIMENTAL: &str = "\u{2022} Experimental: a little closer still, an
     plays, the Windows program always leaves three empty for your IRs. Most of the unit's own\n\
     cabinets use them (747 of 913 in its firmware), and this way uses them too.\n\
     Turn the volume down first, and load it into a slot you don't need.";
+pub const SILENCE: &str = "\u{2022} Keep the silence: like Experimental, but a RAW IR keeps the silence at its start\n\
+    (the time the sound took to reach the microphone), so IRs from one session line up as their\n\
+    microphones did. It leaves out the four resonances, which can't start late, so it may sound a\n\
+    little less like the IR. An IR without that silence (MPT) is converted as Experimental.";
 pub const SHOP: &str = "bosstoneexchange.com";
+/// The block library's button and window, and its ready-made blocks, added to the interface.
+pub const BLOCK_LIBRARY: &str = concat!(include_str!("ready_blocks.js"), include_str!("blocks.js"));
 
 // What the interface is told about the shop page.
 pub const PAGE_LOADED: i32 = 0;
@@ -174,6 +181,19 @@ impl Calls {
             "fs_openfilename" => shell.ask_for_file(Task::Open(serde_json::from_str(a).unwrap_or_default())),
             "fs_savefilename" => shell.ask_for_file(Task::Save(a.into(), b.into())),
 
+            // The block library, which the original doesn't have.
+            "blk_list" => return self.library(shell).list(a).into(),
+            "blk_load" => return self.library(shell).load(a, b).into(),
+            "blk_save" => {
+                let (block, replace) = (args.get(2).map_or("", String::as_str), args.get(3).is_some_and(|r| r == "true"));
+                return self.library(shell).save(a, b, block, replace).into();
+            }
+            "blk_delete" => return self.library(shell).remove(a, b).into(),
+            "blk_folder" => {
+                let dir = self.library(shell).folder(a);
+                return dir.and_then(|d| std::fs::create_dir_all(&d).map(|_| shell.open_outside(&d.to_string_lossy())).map_err(|e| e.to_string())).into();
+            }
+
             "btx_viewPositionConfig" => {
                 if let Ok(r) = serde_json::from_str::<Value>(a) {
                     let n = |k: &str| r[k].as_f64().unwrap_or(0.0).round().clamp(0.0, 16384.0) as i32;
@@ -187,6 +207,13 @@ impl Calls {
             other => eprintln!("unknown call from the interface: {other}"),
         }
         Reply::Nothing
+    }
+
+    /// The block library, in the person's documents. Development builds can be given another
+    /// folder for tests.
+    fn library(&self, shell: &dyn Shell) -> Library {
+        let chosen = if cfg!(debug_assertions) { std::env::var_os("ESTUDIO_GT_BLOCKS").map(PathBuf::from) } else { None };
+        Library::new(chosen.unwrap_or_else(|| shell.folder("documents").unwrap_or_else(files::home).join(crate::blocks::FOLDER)))
     }
 
     /// One of the person's folders, ending in a separator.

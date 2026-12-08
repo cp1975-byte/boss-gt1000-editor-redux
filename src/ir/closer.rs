@@ -6,7 +6,7 @@
 //! is judged in proportion to how loud each pitch is, at pitches spread evenly by ear, and that
 //! echoes and resonance levels are worked out together for each choice of settings.
 //!
-//! The experimental way also uses the three filters the original always leaves empty. The unit's
+//! The experimental ways also use the three filters the original always leaves empty. The unit's
 //! own cabinets use them, and its firmware loads a person's IR the same way (see MECHANICS.md).
 
 use super::*;
@@ -17,10 +17,6 @@ const LOWEST: f64 = 40.0;
 const HIGHEST: f64 = 20000.0;
 /// Pitches quieter than the loudest by more than this many dB count less and less.
 const QUIET: f64 = 15.0;
-/// Places an echo may have, and those plus the four resonances.
-const PLACES: usize = ECHO_SPAN.div_ceil(ECHO_STEP);
-const PARTS: usize = PLACES + 4;
-const CHOSEN: usize = ECHOES + 4;
 /// No echo is stronger than the original gives cabinet-like sounds.
 const STRONGEST: f64 = 1.3;
 /// The highest level the original gives a resonance (dB).
@@ -93,7 +89,7 @@ pub(super) fn weights(power: impl Iterator<Item = f64> + Clone, quiet: f64) -> V
 
 /// The recording's level at each pitch compared.
 pub(super) fn levels(goal: &[f64]) -> Vec<f32> {
-    Goal::new(goal).sound.iter().map(|c| c.along(*c).sqrt() as f32).collect()
+    Goal::new(goal, ECHO_SPAN, true).sound.iter().map(|c| c.along(*c).sqrt() as f32).collect()
 }
 
 /// The recording at the pitches compared.
@@ -103,6 +99,8 @@ struct Goal {
     weight: Vec<f64>,
     /// What an echo at each place does at each pitch.
     places: Vec<Vec<Complex>>,
+    /// Whether the four resonances are used.
+    rings: bool,
 }
 
 /// One choice of settings at those pitches: the filters, and the four resonances before them.
@@ -117,7 +115,8 @@ struct Shape {
 type Levels = Vec<f64>;
 
 impl Goal {
-    fn new(goal: &[f64]) -> Self {
+    /// Echoes go up to `span` samples.
+    fn new(goal: &[f64], span: usize, rings: bool) -> Self {
         let turn = |i: usize| 2.0 * PI / RATE * LOWEST * (HIGHEST / LOWEST).powf(i as f64 / (PITCHES - 1) as f64);
         let turns: Vec<f64> = (0..PITCHES).map(turn).collect();
         let at = |w: f64, n: usize| {
@@ -134,7 +133,8 @@ impl Goal {
         let power = |c: &Complex| c.along(*c);
         Goal {
             weight: weights(sound.iter().map(power), QUIET),
-            places: (0..PLACES).map(|k| turns.iter().map(|&w| at(w, k * ECHO_STEP)).collect()).collect(),
+            places: (0..span.div_ceil(ECHO_STEP)).map(|k| turns.iter().map(|&w| at(w, k * ECHO_STEP)).collect()).collect(),
+            rings,
             turns,
             sound,
         }
@@ -192,6 +192,9 @@ impl Goal {
     /// most is added and all levels follow (least squares, by growing a Cholesky factor).
     fn solve(&self, s: &Settings) -> (f64, Levels) {
         let shape = self.shape(s);
+        let places = self.places.len();
+        let parts = places + 4;
+        let picks = ECHOES + if self.rings { 4 } else { 0 };
         if !shape.safe {
             return (f64::INFINITY, Vec::new());
         }
@@ -203,35 +206,35 @@ impl Goal {
                 Complex { re: c.re * self.weight[i], im: c.im * self.weight[i] }
             })
             .collect();
-        let part = |k: usize| if k < PLACES { &self.places[k] } else { &shape.rings[k - PLACES] };
+        let part = |k: usize| if k < places { &self.places[k] } else { &shape.rings[k - places] };
         let common = |a: &[Complex], b: &[Complex]| a.iter().zip(b).zip(&loud).map(|((a, b), w)| a.along(*b) * w).sum::<f64>();
         // Two echoes have in common only what their distance says.
-        let apart: Vec<f64> = (0..PLACES).map(|k| common(part(0), part(k))).collect();
-        let beside: Vec<Vec<f64>> = shape.rings.iter().map(|r| (0..PARTS).map(|k| common(r, part(k))).collect()).collect();
-        let shared = |a: usize, b: usize| match (a < PLACES, b < PLACES) {
+        let apart: Vec<f64> = (0..places).map(|k| common(part(0), part(k))).collect();
+        let beside: Vec<Vec<f64>> = shape.rings.iter().map(|r| (0..parts).map(|k| common(r, part(k))).collect()).collect();
+        let shared = |a: usize, b: usize| match (a < places, b < places) {
             (true, true) => apart[a.abs_diff(b)],
-            (true, false) => beside[b - PLACES][a],
-            _ => beside[a - PLACES][b],
+            (true, false) => beside[b - places][a],
+            _ => beside[a - places][b],
         };
 
         // Keeps near-copies from cancelling each other with huge levels.
         let calm = 1e-6 * apart[0];
-        let mut own: Vec<f64> = (0..PARTS).map(|k| shared(k, k) + calm).collect();
-        let mut missing: Vec<f64> = (0..PARTS).map(|k| part(k).iter().zip(&wanted).map(|(p, w)| p.along(*w)).sum()).collect();
-        let mut factor: Vec<Vec<f64>> = vec![Vec::with_capacity(CHOSEN); PARTS];
-        let mut chosen: Vec<usize> = Vec::with_capacity(CHOSEN);
-        let mut levels = Vec::with_capacity(CHOSEN);
-        for step in 0..CHOSEN {
+        let mut own: Vec<f64> = (0..parts).map(|k| shared(k, k) + calm).collect();
+        let mut missing: Vec<f64> = (0..parts).map(|k| part(k).iter().zip(&wanted).map(|(p, w)| p.along(*w)).sum()).collect();
+        let mut factor: Vec<Vec<f64>> = vec![Vec::with_capacity(picks); parts];
+        let mut chosen: Vec<usize> = Vec::with_capacity(picks);
+        let mut levels = Vec::with_capacity(picks);
+        for step in 0..picks {
             let helps = |k: usize| missing[k] * missing[k] / own[k];
-            let k = if step < 4 {
-                PLACES + step
+            let k = if self.rings && step < 4 {
+                places + step
             } else {
-                let free = (0..PLACES).filter(|k| !chosen.contains(k));
+                let free = (0..places).filter(|k| !chosen.contains(k));
                 free.max_by(|a, b| helps(*a).total_cmp(&helps(*b))).unwrap()
             };
             let size = own[k].max(calm).sqrt();
             let (row, step) = (factor[k].clone(), missing[k] / size);
-            for c in 0..PARTS {
+            for c in 0..parts {
                 let before: f64 = row.iter().zip(&factor[c]).map(|(a, b)| a * b).sum();
                 let v = (shared(k, c) - before) / size;
                 factor[c].push(v);
@@ -243,19 +246,19 @@ impl Goal {
             chosen.push(k);
             levels.push(step);
         }
-        for i in (0..CHOSEN).rev() {
+        for i in (0..picks).rev() {
             levels[i] /= factor[chosen[i]][i];
             for j in 0..i {
                 levels[j] -= factor[chosen[i]][j] * levels[i];
             }
         }
 
-        let mut all = vec![0.0; PARTS];
+        let mut all = vec![0.0; parts];
         chosen.iter().zip(&levels).for_each(|(k, v)| all[*k] = *v);
         // The unit's memory has room for exactly `ECHOES` of them.
-        let fits = all[..PLACES].iter().filter(|v| **v as f32 != 0.0).count() == ECHOES
-            && all[..PLACES].iter().all(|v| v.abs() <= STRONGEST)
-            && all[PLACES..].iter().all(|v| v.abs() <= gain(RING_TOP));
+        let fits = all[..places].iter().filter(|v| **v as f32 != 0.0).count() == ECHOES
+            && all[..places].iter().all(|v| v.abs() <= STRONGEST)
+            && all[places..].iter().all(|v| v.abs() <= gain(RING_TOP));
         (if fits { self.error(&shape, &all) } else { f64::INFINITY }, all)
     }
 
@@ -341,9 +344,11 @@ impl Dice {
     }
 }
 
-/// A fit at least as close as `fit`, by this module's measure.
-pub(super) fn improve(job: &Job, goal: &[f64], fit: Fit) -> Result<Fit, Refused> {
-    let goal = Goal::new(goal);
+/// A fit at least as close as `fit`, by this module's measure, with echoes up to `span` samples.
+/// Without `rings` it leaves the four resonances silent and searches again from the start.
+pub(super) fn improve(job: &Job, goal: &[f64], fit: Fit, span: usize, rings: bool) -> Result<Fit, Refused> {
+    let goal = Goal::new(goal, span, rings);
+    let places = goal.places.len();
     let [(hf, hq, _), (pf, pq, pg), (sf, sq, sg)] = fit.settings;
     let r = &fit.rings;
     let mut start: Settings = [
@@ -356,7 +361,7 @@ pub(super) fn improve(job: &Job, goal: &[f64], fit: Fit) -> Result<Fit, Refused>
     let (error, levels) = goal.solve(&start);
     let first = Found { error, settings: start, levels };
     let mut dice = Dice(88_172_645_463_325_252);
-    let starts = if job.way == Way::Experimental { STARTS } else { 0 };
+    let starts = if job.way == Way::Closer { 0 } else { STARTS };
     let mut rounds = 0;
     let mut done = || {
         job.polished.store((100 * rounds / ((1 + starts) * ROUNDS)) as i32, Relaxed);
@@ -374,14 +379,17 @@ pub(super) fn improve(job: &Job, goal: &[f64], fit: Fit) -> Result<Fit, Refused>
         }
     }
 
-    let mut before: Levels = (0..PLACES).map(|k| fit.echoes.get(k * ECHO_STEP).copied().unwrap_or(0.0)).collect();
+    if !rings && !best.error.is_finite() {
+        return Err(Refused::Unsupported);
+    }
+    let mut before: Levels = (0..places).map(|k| fit.echoes.get(k * ECHO_STEP).copied().unwrap_or(0.0)).collect();
     before.extend(r.iter().map(|r| r.level));
-    if best.error >= goal.error(&goal.shape(&start), &before) {
+    if rings && best.error >= goal.error(&goal.shape(&start), &before) {
         return Ok(fit);
     }
     let [high_pass, peak, shelf] = filters(&best.settings);
-    let mut echoes = vec![0.0; ECHO_SPAN];
-    (0..PLACES).for_each(|k| echoes[k * ECHO_STEP] = best.levels[k]);
-    let rings = [0, 1, 2, 3].map(|i| Ring { level: best.levels[PLACES + i], ..ring(&best.settings, i) });
+    let mut echoes = vec![0.0; span];
+    (0..places).for_each(|k| echoes[k * ECHO_STEP] = best.levels[k]);
+    let rings = [0, 1, 2, 3].map(|i| Ring { level: best.levels[places + i], ..ring(&best.settings, i) });
     Ok(Fit { extras: extras(&best.settings), high_pass, peak, shelf, rings, echoes, ..fit })
 }

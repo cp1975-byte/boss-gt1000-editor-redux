@@ -49,6 +49,131 @@ On Windows and macOS a failure to load is found by connecting to the shop's site
 
 The original also adds an `Origin` header to the shop's requests (0x409420). This host doesn't.
 
+## Block library (own choice)
+
+The original has no block library; this host adds one to the page (`src/blocks.js`). It is like the
+block library of Fractal units: the settings of one block, kept as a file of its own and loaded into the
+same kind of block of any patch. The unit itself has STOMPBOX, ten settings per kind of effect kept
+inside it (BOSS TONE STUDIO for GT-1000 owner's manual, eng05, "STOMPBOX DATA BACKUP"); the library
+doesn't use or change it.
+
+Where each block's settings are, in the patch being edited (the temporary patch at 10 00 00 00, 10 01 00
+00 and 10 02 00 00; GT-1000 MIDI Implementation eng12, and the editor's own address map, read from the
+page at run time):
+
+| Block | Kind (folder) | Parts |
+|---|---|---|
+| CMP | Compressor | 10 00 12 00 |
+| DS 1, DS 2 | Distortion | 10 00 13 00, 10 00 14 00 |
+| AMP 1, AMP 2 | Preamp | 10 00 15 00, 10 00 16 00 |
+| NS 1, NS 2 | Noise suppressor | 10 00 17 00, 10 00 18 00 |
+| EQ 1 to 4 | Equalizer | 10 00 19 00 to 10 00 1C 00 |
+| DLY 1 to 4 | Delay | 10 00 1D 00 to 10 00 20 00 |
+| M DLY | Master delay | 10 00 21 00 and 10 01 0B 00 |
+| CHO | Chorus | 10 00 22 00 |
+| FX 1 to 3 | FX | its common part and 26 sounds (10 00 23 00, 10 00 3E 00, 10 00 59 00 onwards), chorus bass and flanger bass in patch2, distortion and mastering FX in patch3: 31 parts |
+| FX 4 | FX | the same 31 parts, all in patch3 (10 02 01 00 onwards) |
+| REV | Reverb | 10 00 74 00 |
+| PDL | Pedal FX | 10 00 75 00 |
+
+An FX block keeps all its sounds, not only the one chosen, so a block loads with the sound it was saved
+with and the others as they were then.
+
+- **Saving** reads the block from the editor's own copy of the patch, which is what the unit sent when the
+  patch was read, with the person's changes since.
+- **Loading** puts each part into the editor's copy (which redraws the page the same way as when the unit
+  sends it) and sends it to the unit as one DT1 message per part, split where the editor splits it. The
+  first value of each block is its ON/OFF switch, and it is kept as it was.
+- A part is only loaded when this editor has it at the same size; others are left and counted.
+- Every value is checked to be below 80 (hex), as every value sent to the unit must be, when saving, when
+  listing and when loading.
+- Nothing is saved or loaded while the unit isn't connected, or while the block uses a STOMPBOX in this
+  patch, so a stompbox's own settings never change by it.
+
+Files are JSON with the extension `.gtblock`, in *Documents/Estudio GT Blocks/<kind>/<name>.gtblock*:
+`format` ("estudio-gt block"), `version` (1), `kind`, `name`, `saved`, `from` (the block it was saved
+from) and `parts` (each part's values as hexadecimal text). The list shows the files of that kind; a
+name of at most 60 characters, without the characters no system allows in a file name. Files bigger than
+256 KiB, of another kind or damaged are left out of the list.
+
+When an FX is loaded, the STOMPBOX that counts is the one of the type being loaded; its other sounds that
+use a STOMPBOX in this patch are left as they are.
+
+### Ready-made blocks (own choice)
+
+163 blocks come with the program (`src/ready_blocks.js`) and are listed after the person's own. No file is
+written for them and they can't be deleted; saving one makes it the person's own. Every setting is an
+estimate of this project: not measured and not yet heard on a unit. Each one gives only what differs from the editor's default for that block; names, places, sizes and ranges come
+from the editor's address map at run time, and a value outside its range is refused. An FX sends two parts,
+its sound and the block's type; the block's other sounds stay.
+
+- Kinds: compressor 15, chorus 23, distortion 24, noise suppressor 3, equalizer 8, delay 10, master delay 18,
+  reverb 15, FX 47 (17 of the FX types). None for the preamp and the pedal. 66 of them are like real units (below).
+- Only effects the GT-1000 has (GT-1000 Parameter Guide, eng13). Order of the types: GT-1000 MIDI
+  Implementation eng12. It's not the order of the editor's menus, and every type was checked on its page.
+- Master delay: types 0 to 9, and 12 to 14 (SPACE ECHO, TAPE ECHO PX, BIN DRUM ECHO, ver. 2.00 and later) for
+  the units they model; times in milliseconds, because the numbers of the notes changed between versions.
+  DELAY 1 to 4 can follow the tempo. STEREO1 and ANALOG ST aren't used: they put the direct sound only on the
+  left and the effect only on the right.
+- Guide for compressors, choruses, delays, reverbs, phasers, flangers, vibes, tremolo, detune and three of the
+  equalizers: the settings inside the blocks Leon Todd shares for Fractal units, read from the person's copy
+  with the parameter names of the public project axefx-sysex-maps. None of those files is in the program.
+  Seen there: slapback 120 to 150 ms, lead delays 300 to 440 ms with 30 to 40 % feedback and the top cut at
+  3 to 4 kHz, the other side of a dual delay at 75 % of the time, detune 9 cents each way, everyday
+  compressors at 4:1, plate 1.5 and 3.5 s, room 1.25 s, solo hall 3.9 s with slow movement.
+- Conversion (own estimate): times, feedback and filters start from the same numbers, at the nearest step the
+  GT-1000 has; a mix of m % starts from EFFECT LEVEL 100·m/(100 - m) with the direct sound at 100. Several
+  were then moved by judgement, so no block is an exact conversion. Rates, depths, SUSTAIN and
+  ATTACK have no known conversion and were set by judgement. Reverb stops at 10 s, where one there lasts 20 s.
+- Distortion, noise suppressor and the remaining blocks: own choice, not from those files.
+- Other ranges used as a guide: slapback 60 to 250 ms with little feedback, doubling under 50 ms (Wikipedia,
+  "Delay (audio effect)"); blues 250 to 350 ms, rock solo 300 to 500 ms with two or three repeats, long
+  ambient 500 to 700 ms with many (BOSS, "Using delay for specific genres"); chorus for clean sounds with
+  rate and depth up to the middle, phaser with 4 stages slow or more stages fast, tremolo deep and square
+  or light and round (BOSS, "Five creative ways to use a chorus / phaser / tremolo pedal").
+
+### Like real units (own choice)
+
+What each block has in mind. "Own model" means the Parameter Guide says the GT-1000 type models that unit, and
+only the knobs are this project's. The rest are general effects set as near as they go. The names are
+trademarks of their owners, used only to say what is meant.
+
+| Block | Unit in mind | Basis |
+|---|---|---|
+| Dimension, button 1 to 4 | Roland SDD-320, BOSS DC-2 | 0.316, 0.316, 0.656 and 0.895 Hz; ±1.4, 2.3, 1.4, 1.4 ms around 4.7 ms; triangle, opposite on each side (circuit study in danielhuebert/dimensions, its delays ±25 %). Leon Todd's blocks: 0.27, 0.27, 0.62, 0.75 Hz |
+| First chorus pedal, 1976; CE-1 chorus, vibrato | BOSS CE-1 | 0.417 to 3.08 Hz, 1.28 to 4.27 ms (service notes, quoted by dataforte-audio/coral-ensemble); the FX ones use the own model |
+| Blue compact pedal, 1979 | BOSS CE-2 | 0.3 to 3.5 Hz, 3.7 to 6.2 ms around 4.65 ms, wet cut near 6.6 kHz (same source) |
+| Eighties synth, chorus I, II, I and II | Roland Juno-60 | 0.513, 0.863, 9.75 Hz; 1.66 to 5.35 ms, and 3.3 to 3.7 ms (measured, pendragon-andyh/Juno60) |
+| Three-voice rack | Dytronics Tri-Stereo Chorus | Leon Todd; two voices plus the direct sound here |
+| Rockman chorus; slow | Rockman X100; Rockman stereo chorus | Leon Todd: 0.62 Hz, 16 ms, cut near 6.8 kHz; 0.25 Hz, 20 ms, cut near 8 kHz. Depths by judgement |
+| Danish stereo chorus | TC Electronic SCF | Leon Todd: 0.39 Hz, 3.7 ms |
+| Nineties watery pedal | Electro-Harmonix Small Clone | about 10 ms (nickdc8/small-clone-circuit-chorus, an approximation); the rest by judgement |
+| Red compressor; Little orange; Blue compact | MXR Dyna Comp; Dan Armstrong Orange Squeezer; BOSS CS-3 | own models; Leon Todd for the first two |
+| Studio limiter; Studio leveller; Rockman squeeze | 1176; LA-2A; Rockman | Leon Todd: 4:1 and 0.2 ms; slower; 2:1 and 1 s |
+| Green overdrive; Golden overdrive | Ibanez TS-808; Klon Centaur | own models; as a boost, Leon Todd: drive 0 to 10 %, much level |
+| Yellow compact; Blue blues | BOSS OD-1; BOSS BD-2 | own models |
+| Black distortion; Yellow distortion; Amp in a black box | ProCo RAT; MXR Distortion +; Marshall Guv'nor | own models; Leon Todd for the low-gain one and the yellow one |
+| Swedish chainsaw; Metal pedal | BOSS HM-2; BOSS MT-2 | own models; all at maximum (Wikipedia, "Boss HM-2") |
+| Round fuzz; Big fuzz | Fuzz Face; Electro-Harmonix Big Muff | own models; Leon Todd: 83 %; 70 % with the tone at 30 % |
+| Analog compact, 1981; First digital compact, 1984 | BOSS DM-2; BOSS DD-2 | 20 to 300 ms (BOSS, DM-2W page); Leon Todd |
+| Rockman echo | Rockman | Leon Todd: 200 ms, 30 %, cut near 4.3 kHz |
+| Three-head tape echo | Roland RE-201 | own model; heads at one, two and three times the first (Parameter Guide) |
+| Cartridge tape echo, 1970 | Maestro Echoplex EP-3 | own model; Leon Todd: 450 ms, 38 %, mix 20 % |
+| Drum echo, 1960s | Binson Echorec 2 | own model; the guide doesn't say which head TIME belongs to, the first is assumed |
+| Analog delay with chorus, 1978 | Electro-Harmonix Deluxe Memory Man | Leon Todd |
+| Digital rack, 1983; Two digital racks | Roland SDE-3000 | Leon Todd: 300 ms, 35 %; 400 and 800 ms, 20 %. The SDE-3000 type isn't used: it's outside the range this editor gives |
+| Digital rack that ducks, 1985 | TC Electronic 2290 | Leon Todd: 440 ms, 50 %; the ducking by judgement |
+| Steel plate; First digital hall; Eighties rack plate | EMT 140; Lexicon 224; Lexicon PCM | Leon Todd: 1.5, 3.4 and 2.5 s |
+| Compact reverb, modulated | BOSS RV-5 | Leon Todd: 5.4 s, mix 35 % |
+| Orange phaser; Large orange; Silver phaser | MXR Phase 90; MXR Phase 100; Electro-Harmonix Small Stone | Leon Todd. Stages as near as the unit has |
+| Purple compact flanger; Electric flanger; Large grey flanger; Wide studio flanger | BOSS BF-2; Electro-Harmonix Electric Mistress; MXR 117; A/DA | Leon Todd: 0.5, 0.77 and 0.32, 0.45, 0.16 Hz |
+| Sixties vibe; Compact vibrato | Uni-Vibe; BOSS VB-2 | Leon Todd: depth 83 %; 4.3 Hz |
+| Studio harmonizer; Eighties rack, detuned | Eventide H3000; Yamaha SPX90 | Leon Todd: +9 and -9 cents; +10 and -8 cents |
+| Brown compact octave; Envelope filter, 1972 | BOSS OC-2; Mu-Tron III | Leon Todd |
+
+Scales (own estimates): RATE = 50·log10(Hz / 0.1), as if 0 to 100 were 0.1 to 10 Hz; chorus DEPTH = 20 for each
+ms either way; chorus PRE-DELAY = the middle of the delay. Nothing was measured on a unit.
+
 ## IR conversion
 
 The result is settings for a fixed set of parts: a high-pass, two equal shelves, a peak, four
@@ -166,8 +291,49 @@ Source: the GT-1000 firmware 4.02, read without running it. No code or cabinet d
 
 ### RAW and MPT recordings
 
-Step 3 makes every recording minimum phase (MPT), in all three ways. A RAW recording keeps its tone but not
-its delay, so on the unit it won't line up with another microphone as the RAW files do.
+Step 3 makes every recording minimum phase (MPT), in every way. In the first three, a RAW recording keeps its
+tone but not its delay, so on the unit it won't line up with another microphone as the RAW files do. The
+fourth way puts the delay back (below).
+
+The leading silence of a RAW IR is meant to be there: it is the sound's time of flight from the speaker to the
+microphone, kept so that IRs of one session mix like the real microphones. MPT removes it and makes IRs line up
+with each other instead. Source: the Fractal Audio wiki, "Impulse responses (IR)", section Minimum Phase
+Transformation (https://wiki.fractalaudio.com/wiki/index.php?title=Impulse_responses_(IR), read through the
+Internet Archive copy of 2026-01-16). It quotes Fractal Audio: for a cabinet IR "the difference is basically nil
+because a speaker is a minimum-phase device", and raw is "technically better but the difference between raw and
+MPT is minimal"; some hear a subtle difference in attack and feel.
+
+The unit plays the 119 numbers it is sent and removes nothing; the delay is removed by the conversion, here
+as in the original. It can't be kept cleanly in those numbers:
+
+- In firmware 4.02, all 913 factory cabinet records measured have their first echo at sample 0, and 882 their
+  strongest echo there. The unit's own cabinets have no leading silence.
+- The four resonances in the 119 numbers always start at sample 0; only echoes have a position. Echoes can
+  be placed later (factory cabinets put them as far as sample 1107), but then the resonances would sound
+  before the cabinet itself, or would have to be left out, which makes the imitation less close.
+
+### Keeping the silence (own choice)
+
+The fourth way, *Keep the silence*, leaves the resonances out so that the silence can be kept:
+
+- The silence is what step 1 skips: the samples before the first one louder than 0.1% of the peak, counted
+  at 96 kHz.
+- Under 10 samples (about 0.1 ms) the recording is taken as MPT and converted exactly as the experimental
+  way converts it, sharing its remembered results.
+- Otherwise the experimental search runs with the four resonance levels at 0 and echoes only up to sample
+  999 minus the silence; then every echo moves later by the silence. The silence kept is at most 480 samples
+  (5 ms, about 1.7 m), so that at least 519 samples are left for echoes.
+- Its results aren't remembered: one recording always searches to the same numbers.
+
+Computed for three real recordings (80 Hz to 5 kHz, twelfths of an octave, before the silence is put back):
+
+| Recording | Silence | Like the original | Closer | Experimental | Keep the silence |
+|---|---|---|---|---|---|
+| YA BGNR 412 V30 57-1, RAW | 0.66 ms | 0.93 dB | 0.72 dB | 0.56 dB | 0.72 dB |
+| YA BGNR 412 V30 57-1, MPT | 0 ms | 0.93 dB | 0.71 dB | 0.66 dB | as Experimental |
+| YA MTCH 212 H30 57-1 | 0.98 ms | 0.87 dB | 0.41 dB | 0.40 dB | 0.42 dB |
+
+**Whether the unit plays echoes that start this late with nothing at sample 0 hasn't been checked on a unit.**
 
 Computed for one real cabinet (96 kHz, 24-bit) in both versions. The RAW one peaks 1.1 ms later.
 

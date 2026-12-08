@@ -135,16 +135,18 @@ impl Host {
         const ORIGINAL: c_int = 1;
         const CLOSER: c_int = 2;
         const EXPERIMENT: c_int = 3;
+        const SILENT: c_int = 4;
         let g = &self.gtk;
         let d = (g.gtk_dialog_new)();
         (g.gtk_window_set_title)(d, c"Convert IR".as_ptr());
         (g.gtk_window_set_transient_for)(d, self.window);
         (g.gtk_window_set_modal)(d, 1);
         (g.gtk_window_set_resizable)(d, 0);
-        let words = cs(&format!("{WAYS}\n{EXPERIMENTAL}"));
+        let words = cs(&format!("{WAYS}\n{EXPERIMENTAL}\n{SILENCE}"));
         let label = (g.gtk_label_new)(words.as_ptr());
         (g.gtk_container_set_border_width)((g.gtk_dialog_get_content_area)(d), 18);
         (g.gtk_container_add)((g.gtk_dialog_get_content_area)(d), label);
+        (g.gtk_dialog_add_button)(d, c"Keep the silence".as_ptr(), SILENT);
         (g.gtk_dialog_add_button)(d, c"Experimental".as_ptr(), EXPERIMENT);
         (g.gtk_dialog_add_button)(d, c"Like the original".as_ptr(), ORIGINAL);
         (g.gtk_dialog_add_button)(d, c"Closer".as_ptr(), CLOSER);
@@ -156,6 +158,7 @@ impl Host {
             ORIGINAL => Some(Way::Original),
             CLOSER => Some(Way::Closer),
             EXPERIMENT => Some(Way::Experimental),
+            SILENT => Some(Way::KeepSilence),
             _ => None,
         }
     }
@@ -438,6 +441,10 @@ unsafe fn interface_view(g: &Gtk, wk: &WebKit) -> Ptr {
     let manager = (wk.webkit_user_content_manager_new)();
     let mark = (wk.webkit_user_script_new)(c"window.$$prompt = true;".as_ptr(), 0, 0, null(), null());
     (wk.webkit_user_content_manager_add_script)(manager, mark);
+    const TOP_FRAME: c_int = 1;
+    const AT_END: c_int = 1;
+    let library = cs(BLOCK_LIBRARY);
+    (wk.webkit_user_content_manager_add_script)(manager, (wk.webkit_user_script_new)(library.as_ptr(), TOP_FRAME, AT_END, null(), null()));
     let view = (wk.webkit_web_view_new_with_user_content_manager)(manager);
     let s = (wk.webkit_web_view_get_settings)(view);
     // The interface is local files that also ask the maker's servers for manuals and links.

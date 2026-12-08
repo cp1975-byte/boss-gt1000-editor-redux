@@ -763,6 +763,258 @@
    "value": 119,
    "unit": "",
    "source": "firmware 4.02, C1B 0x0110E1CC"
+  },
+  {
+   "name": "Factory cabinets with leading silence",
+   "group": "GT-1000 firmware (read, not used)",
+   "value": 0,
+   "unit": "of 913",
+   "source": "firmware 4.02, C1A 0x0C267DBC (first echo at sample 0 in every record)"
+  },
+  {
+   "name": "Shortest silence kept (shorter: MPT)",
+   "group": "Keep the silence IR conversion (own)",
+   "value": 10,
+   "unit": "samples at 96 kHz",
+   "estimated": true
+  },
+  {
+   "name": "Longest silence kept",
+   "group": "Keep the silence IR conversion (own)",
+   "value": 480,
+   "unit": "samples at 96 kHz",
+   "estimated": true
+  },
+  {
+   "name": "Resonances used when keeping the silence",
+   "group": "Keep the silence IR conversion (own)",
+   "value": 0,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Temporary patch",
+   "group": "Block library (own)",
+   "value": "10 00 00 00",
+   "unit": "address",
+   "source": "GT-1000 MIDI Implementation eng12"
+  },
+  {
+   "name": "Temporary patch 2",
+   "group": "Block library (own)",
+   "value": "10 01 00 00",
+   "unit": "address",
+   "source": "GT-1000 MIDI Implementation eng12"
+  },
+  {
+   "name": "Temporary patch 3",
+   "group": "Block library (own)",
+   "value": "10 02 00 00",
+   "unit": "address",
+   "source": "GT-1000 MIDI Implementation eng12"
+  },
+  {
+   "name": "Preamp A in a patch",
+   "group": "Block library (own)",
+   "value": "00 15 00",
+   "unit": "offset",
+   "source": "GT-1000 MIDI Implementation eng12"
+  },
+  {
+   "name": "Kinds of block",
+   "group": "Block library (own)",
+   "value": 11,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Parts of an FX block",
+   "group": "Block library (own)",
+   "value": 31,
+   "unit": "",
+   "source": "the editor's address map (js/config/address_map.js), read at run time"
+  },
+  {
+   "name": "Settings per kind kept by STOMPBOX in the unit",
+   "group": "Block library (own)",
+   "value": 10,
+   "unit": "",
+   "source": "the editor's stompbox_controller.js (TOTAL_STOMPBOX), read at run time"
+  },
+  {
+   "name": "Largest value sent to the unit",
+   "group": "Block library (own)",
+   "value": "7F",
+   "unit": "hex",
+   "source": "GT-1000 MIDI Implementation eng12 (7-bit data)"
+  },
+  {
+   "name": "Longest block name",
+   "group": "Block library (own)",
+   "value": 60,
+   "unit": "characters",
+   "estimated": true
+  },
+  {
+   "name": "Largest block file",
+   "group": "Block library (own)",
+   "value": 256,
+   "unit": "KiB",
+   "estimated": true
+  },
+  {
+   "name": "Ready-made blocks",
+   "group": "Ready-made blocks (own)",
+   "value": 163,
+   "unit": "blocks",
+   "estimated": true
+  },
+  {
+   "name": "Slapback delay",
+   "group": "Ready-made blocks (own)",
+   "value": 120,
+   "unit": "ms",
+   "estimated": true
+  },
+  {
+   "name": "Doubling delay",
+   "group": "Ready-made blocks (own)",
+   "value": 24,
+   "unit": "ms",
+   "estimated": true
+  },
+  {
+   "name": "Dotted eighth, DELAY 1 to 4",
+   "group": "Ready-made blocks (own)",
+   "value": 2009,
+   "unit": "",
+   "source": "GT-1000 MIDI Implementation eng12; the editor shows 1/8D"
+  },
+  {
+   "name": "Quarter note, DELAY 1 to 4",
+   "group": "Ready-made blocks (own)",
+   "value": 2010,
+   "unit": "",
+   "source": "GT-1000 MIDI Implementation eng12"
+  },
+  {
+   "name": "Detune, each side",
+   "group": "Ready-made blocks (own)",
+   "value": 9,
+   "unit": "cents",
+   "estimated": true
+  },
+  {
+   "name": "Last master delay type used",
+   "group": "Ready-made blocks (own)",
+   "value": 14,
+   "unit": "",
+   "source": "GT-1000 MIDI Implementation eng12 (BIN DRUM ECHO)"
+  },
+  {
+   "name": "Blocks like real units",
+   "group": "Like real units (own)",
+   "value": 66,
+   "unit": "blocks",
+   "estimated": true
+  },
+  {
+   "name": "Dimension, button 1 and 2, rate",
+   "group": "Like real units (own)",
+   "value": 0.316,
+   "unit": "Hz",
+   "source": "danielhuebert/dimensions, circuit study of the BOSS DC-2"
+  },
+  {
+   "name": "Dimension, button 3, rate",
+   "group": "Like real units (own)",
+   "value": 0.656,
+   "unit": "Hz",
+   "source": "danielhuebert/dimensions, circuit study of the BOSS DC-2"
+  },
+  {
+   "name": "Dimension, button 4, rate",
+   "group": "Like real units (own)",
+   "value": 0.895,
+   "unit": "Hz",
+   "source": "danielhuebert/dimensions, circuit study of the BOSS DC-2"
+  },
+  {
+   "name": "Dimension, middle of the delay",
+   "group": "Like real units (own)",
+   "value": 4.7,
+   "unit": "ms",
+   "source": "danielhuebert/dimensions, circuit study of the BOSS DC-2 (±25 %)"
+  },
+  {
+   "name": "Dimension, buttons 1, 3 and 4, movement",
+   "group": "Like real units (own)",
+   "value": 1.4,
+   "unit": "ms",
+   "source": "danielhuebert/dimensions, circuit study of the BOSS DC-2 (±25 %)"
+  },
+  {
+   "name": "Dimension, button 2, movement",
+   "group": "Like real units (own)",
+   "value": 2.3,
+   "unit": "ms",
+   "source": "danielhuebert/dimensions, circuit study of the BOSS DC-2 (±25 %)"
+  },
+  {
+   "name": "Eighties synth, I, rate",
+   "group": "Like real units (own)",
+   "value": 0.513,
+   "unit": "Hz",
+   "source": "pendragon-andyh/Juno60, measured"
+  },
+  {
+   "name": "Eighties synth, II, rate",
+   "group": "Like real units (own)",
+   "value": 0.863,
+   "unit": "Hz",
+   "source": "pendragon-andyh/Juno60, measured"
+  },
+  {
+   "name": "Eighties synth, I and II, rate",
+   "group": "Like real units (own)",
+   "value": 9.75,
+   "unit": "Hz",
+   "source": "pendragon-andyh/Juno60, measured"
+  },
+  {
+   "name": "Rockman chorus, rate",
+   "group": "Like real units (own)",
+   "value": 0.62,
+   "unit": "Hz",
+   "source": "Leon Todd's shared block, read with axefx-sysex-maps"
+  },
+  {
+   "name": "Rockman chorus, delay",
+   "group": "Like real units (own)",
+   "value": 16.4,
+   "unit": "ms",
+   "source": "Leon Todd's shared block; the 50 ms scale is inferred"
+  },
+  {
+   "name": "RATE for ten times the speed",
+   "group": "Like real units (own)",
+   "value": 50,
+   "unit": "steps",
+   "estimated": true
+  },
+  {
+   "name": "RATE 0",
+   "group": "Like real units (own)",
+   "value": 0.1,
+   "unit": "Hz",
+   "estimated": true
+  },
+  {
+   "name": "Chorus DEPTH for each ms",
+   "group": "Like real units (own)",
+   "value": 20,
+   "unit": "steps",
+   "estimated": true
   }
  ]
 }

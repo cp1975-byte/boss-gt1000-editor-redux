@@ -23,6 +23,11 @@ const PADDING: f64 = 35.0;
 const LOW_LIMIT: f64 = 30.0;
 /// The closer ways skip what comes before the sound: anything this much fainter than its peak.
 const WAIT: f64 = 0.001;
+/// A recording that starts later than this many samples at `RATE` has a silence to keep (RAW);
+/// one that starts sooner is taken as minimum phase (MPT). About 0.1 ms.
+const SILENCE_LEAST: usize = 10;
+/// The longest silence kept, in samples at `RATE` (5 ms): the echoes after it need room.
+const SILENCE_MOST: usize = 480;
 /// Stands for the logarithm of silence.
 const LOG_FLOOR: f64 = -110.0;
 /// What an error starts from before anything was tried.
@@ -79,8 +84,9 @@ fn parse(file: &[u8]) -> Option<(Format, &[u8], usize)> {
     }
 }
 
-/// The part of the left channel that is used, between -1 and 1, and its sample rate.
-fn left_channel(file: &[u8], way: Way) -> Result<(Vec<f64>, f64), Refused> {
+/// The part of the left channel that is used, between -1 and 1, its sample rate and how many
+/// samples of silence were skipped at its start.
+fn left_channel(file: &[u8], way: Way) -> Result<(Vec<f64>, f64, usize), Refused> {
     let (f, data, size) = parse(file).ok_or(Refused::Unsupported)?;
     let width = f.bits as usize / 8;
     let known = matches!((f.tag, f.bits), (1, 8 | 16 | 24 | 32) | (3, 32));
@@ -98,19 +104,21 @@ fn left_channel(file: &[u8], way: Way) -> Result<(Vec<f64>, f64), Refused> {
     let rate = f.rate as f64;
     let most = (rate * LONGEST / RATE + 0.5) as usize;
     let mut x: Vec<f64> = data.chunks_exact(f.block as usize).map(one).collect();
+    let mut skipped = 0;
     if way != Way::Original {
         // A recording that isn't minimum phase (RAW) starts late. The delay goes away further
         // on, but here it would push the end of the sound out of the part that is used.
         let peak = x.iter().fold(0.0, |p: f64, v| p.max(v.abs()));
         let start = x.iter().position(|v| v.abs() > WAIT * peak).unwrap_or(0);
         x.drain(..start);
+        skipped = start;
     }
     x.truncate(most);
     // Silence has no level to adjust to, and would make every number that follows invalid.
     if !x.iter().all(|v| v.is_finite()) || x.iter().all(|v| *v == 0.0) {
         return Err(Refused::Unsupported);
     }
-    Ok((x, rate))
+    Ok((x, rate, skipped))
 }
 
 /// What the interface asks about a file before converting it.
@@ -142,6 +150,8 @@ pub enum Way {
     Closer,
     /// Also uses filters the original leaves empty.
     Experimental,
+    /// Experimental, keeping the silence at the start of a RAW recording.
+    KeepSilence,
 }
 
 #[derive(Default)]
@@ -175,7 +185,7 @@ impl Job {
             now = match self.way {
                 Way::Original => now,
                 Way::Closer => (now + polished) / 2,
-                Way::Experimental => (now + 4 * polished) / 5,
+                Way::Experimental | Way::KeepSilence => (now + 4 * polished) / 5,
             }
             .min(99);
         }
@@ -737,7 +747,11 @@ fn layout(fit: &Fit) -> Vec<f32> {
 
 fn convert(job: &Job, input: &Path) -> Result<Vec<u8>, Refused> {
     let file = std::fs::read(input).map_err(|_| Refused::NotFound)?;
-    let (x, rate) = left_channel(&file, job.way)?;
+    let (x, rate, skipped) = left_channel(&file, job.way)?;
+    // The silence in the unit's samples. Without one, the way that keeps it is the experimental.
+    let silence = ((skipped as f64 * RATE / rate).round() as usize).min(SILENCE_MOST);
+    let keeps = job.way == Way::KeepSilence && silence >= SILENCE_LEAST;
+    let way = if job.way == Way::KeepSilence && !keeps { Way::Experimental } else { job.way };
     job.enter(1)?;
     let x = resample(job, x, rate)?;
     job.enter(2)?;
@@ -749,13 +763,20 @@ fn convert(job: &Job, input: &Path) -> Result<Vec<u8>, Refused> {
     if job.way == Way::Original {
         return Ok(bytes(layout(&fit(job, &goal, bright)?)));
     }
+    if keeps {
+        // The resonances can't start late, so they are left out, and the echoes come after the
+        // silence. Not remembered: the same recording searches to the same numbers anyway.
+        let mut found = closer::improve(job, &goal, fit(job, &goal, bright)?, ECHO_SPAN - silence, false)?;
+        found.echoes.splice(0..0, vec![0.0; silence]);
+        return Ok(bytes(layout(&found)));
+    }
     let levels = closer::levels(&goal);
-    if let Some(sent) = job.known.as_ref().and_then(|file| known::find(file, job.way, &levels)) {
+    if let Some(sent) = job.known.as_ref().and_then(|file| known::find(file, way, &levels)) {
         return Ok(bytes(sent));
     }
-    let sent = layout(&closer::improve(job, &goal, fit(job, &goal, bright)?)?);
+    let sent = layout(&closer::improve(job, &goal, fit(job, &goal, bright)?, ECHO_SPAN, true)?);
     if let Some(file) = &job.known {
-        known::keep(file, job.way, &levels, &sent);
+        known::keep(file, way, &levels, &sent);
     }
     Ok(bytes(sent))
 }
@@ -838,7 +859,7 @@ mod tests {
         assert_eq!(half(1, 32, &[0, 0, 0, 0x40]), 0.5);
         assert_eq!(half(3, 32, &0.5f32.to_le_bytes()), 0.5);
         let stereo = left_channel(&wav(1, 8, 2, 48000, &[192, 0, 64, 0]), Way::Original).unwrap();
-        assert_eq!(stereo, (vec![0.5, -0.5], 48000.0));
+        assert_eq!(stereo, (vec![0.5, -0.5], 48000.0, 0));
     }
 
     #[test]
@@ -859,18 +880,19 @@ mod tests {
     #[test]
     #[ignore]
     fn judge_a_recording() {
-        let (x, rate) = left_channel(&std::fs::read(std::env::var("IR").unwrap()).unwrap(), Way::Closer).unwrap();
+        let (x, rate, skipped) = left_channel(&std::fs::read(std::env::var("IR").unwrap()).unwrap(), Way::Closer).unwrap();
+        println!("silence at the start: {:.2} ms", skipped as f64 / rate * 1000.0);
         let job = Job::default();
         let (goal, bright) = target(&resample(&job, x, rate).unwrap());
         let first = fit(&job, &goal, bright).unwrap();
         let time = |sent: &[f32]| distance(&played(sent, goal.len()), &goal) / goal.iter().map(|v| v * v).sum::<f64>();
-        let tell = |name, sent: &[f32]| println!("{name}: {:.2} dB, {:.4} in time", decibels_apart(&played(sent, 16384), &goal), time(sent));
+        let tell = |name: &str, sent: &[f32]| println!("{name}: {:.2} dB, {:.4} in time", decibels_apart(&played(sent, 16384), &goal), time(sent));
         tell("original", &layout(&first));
         let started = std::time::Instant::now();
-        for way in [Way::Closer, Way::Experimental] {
+        for (way, rings) in [(Way::Closer, true), (Way::Experimental, true), (Way::KeepSilence, false)] {
             let job = Job { way, ..Job::default() };
             let first = fit(&job, &goal, bright).unwrap();
-            tell(if way == Way::Closer { "closer" } else { "experimental" }, &layout(&closer::improve(&job, &goal, first).unwrap()));
+            tell(format!("{way:?}").as_str(), &layout(&closer::improve(&job, &goal, first, ECHO_SPAN, rings).unwrap()));
             println!("{:.1} s so far", started.elapsed().as_secs_f64());
         }
     }
@@ -965,6 +987,36 @@ mod tests {
         (bands(a).iter().zip(bands(b)).map(|(a, b)| (a - b) * (a - b)).sum::<f64>() / 72.0).sqrt()
     }
 
+    /// A RAW recording keeps its silence, without resonances; an MPT one converts as the
+    /// experimental way does.
+    #[test]
+    fn keeps_the_silence_of_a_raw_recording() {
+        let mpt: Vec<f64> = (0..6000).map(|i| i as f64).map(|i| 0.5 * (-i / 400.0).exp() * (i / 40.0).cos()).collect();
+        let raw: Vec<f64> = vec![0.0; 150].into_iter().chain(mpt.iter().copied()).collect();
+        let dir = std::env::temp_dir().join(format!("estudio-gt-silence-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = |name: &str, x: &[f64]| {
+            let path = dir.join(name);
+            std::fs::write(&path, wav(3, 32, 1, 96000, &x.iter().flat_map(|v| (*v as f32).to_le_bytes()).collect::<Vec<_>>())).unwrap();
+            path
+        };
+        let (raw, mpt) = (file("raw.wav", &raw), file("mpt.wav", &mpt));
+        let numbers = |way, path: &Path| {
+            let data = convert(&Job { way, ..Job::default() }, path).unwrap();
+            data.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect::<Vec<f32>>()
+        };
+        let kept = numbers(Way::KeepSilence, &raw);
+        assert_eq!(kept.len(), 119);
+        assert!(kept[35..55].chunks(5).all(|r| r[4] == 0.0));
+        let at: Vec<usize> = kept[87..].iter().map(|p| (p * 16384.0).round() as usize).collect();
+        assert!(at.iter().all(|p| *p >= 150 && (p - 150) % ECHO_STEP == 0 && *p < ECHO_SPAN), "{at:?}");
+        let heard = played(&kept, 4000);
+        assert!(heard[..150].iter().all(|v| *v == 0.0));
+        assert!(heard[150..170].iter().any(|v| v.abs() > 0.01));
+        assert_eq!(numbers(Way::KeepSilence, &mpt), numbers(Way::Experimental, &mpt));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
     #[test]
     fn closer_is_closer_and_keeps_the_form() {
         // Like a cabinet: a low bump, a few dips and peaks, little above 5 kHz.
@@ -983,7 +1035,7 @@ mod tests {
         let before = decibels_apart(&played(&plain, 16384), &goal);
         for way in [Way::Closer, Way::Experimental] {
             let job = Job { way, ..Job::default() };
-            let sent = layout(&closer::improve(&job, &goal, fit(&job, &goal, bright).unwrap()).unwrap());
+            let sent = layout(&closer::improve(&job, &goal, fit(&job, &goal, bright).unwrap(), ECHO_SPAN, true).unwrap());
             assert_eq!(sent.len(), 119);
             assert!(job.percent() < 100);
             assert!(sent.iter().all(|v| v.is_finite()));
