@@ -425,9 +425,9 @@ pub fn bring_to_front() {
 /// Asks where the installed Windows program is.
 pub fn ask_for_program(Screen(g, _): &Screen, reason: &str) -> Option<PathBuf> {
     unsafe {
-        let title = cs(&format!("{reason} Choose the .exe of the editor installed on Windows"));
+        let title = cs(&format!("{reason} Choose the GT-1000 editor for Windows: the .zip downloaded from BOSS, its installer or the installed .exe"));
         let d = (g.gtk_file_chooser_native_new)(title.as_ptr(), null_mut(), 0, null(), null());
-        add_filter(g, d, &["exe".into()]);
+        add_filter(g, d, &["zip".into(), "exe".into()]);
         picked(g, d)
     }
 }

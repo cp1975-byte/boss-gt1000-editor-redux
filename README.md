@@ -25,8 +25,9 @@ Earlier versions are in the [news](NEWS.md).
 
 ## What you need
 
-- The `.exe` of the official GT-1000 editor **for Windows** (tested with version 4.1.1), on Linux and Mac
-  too. It is the installed program, not the installer.
+- The official GT-1000 editor **for Windows** (tested with version 4.1.1), on Linux and Mac too. Any of these
+  works: the `.zip` as it comes from the BOSS site, the installer inside it, or the `.exe` of the editor
+  already installed. Nothing has to be installed, and Windows and Wine aren't needed.
 - The unit connected by USB. On Windows, with the BOSS driver.
 
 ## Install
@@ -48,7 +49,9 @@ The Linux files are for 64-bit Intel and AMD computers.
 The program isn't signed, so Windows and Mac warn you the first time. On Windows: *More info → Run anyway*.
 On Mac: *System Settings → Privacy & Security → Open Anyway*.
 
-The first time, the program looks for the installed editor. If it doesn't find it, it asks for the `.exe`.
+The first time, the program looks for the installed editor, and then for BOSS's download in your Downloads
+folder (`gt1000_bts_w….zip`, unpacked or not). If it finds neither, it asks for the file. It only reads the
+editor's interface from it and keeps that in its own folder, so the file can be deleted afterwards.
 
 ## What has been tested
 

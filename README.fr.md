@@ -25,8 +25,9 @@ volume. Les versions précédentes sont dans les [nouveautés](NEWS.md).
 
 ## Ce qu'il faut
 
-- Le fichier `.exe` de l'éditeur officiel de la GT-1000 **pour Windows** (testé avec la version 4.1.1), même
-  sous Linux et Mac. C'est le programme déjà installé, pas l'installateur.
+- L'éditeur officiel de la GT-1000 **pour Windows** (testé avec la version 4.1.1), même sous Linux et Mac.
+  N'importe lequel de ces fichiers convient : le `.zip` tel qu'il vient du site de BOSS, l'installateur qu'il
+  contient ou le `.exe` de l'éditeur déjà installé. Rien à installer, ni Windows ni Wine.
 - Le pédalier branché en USB. Sous Windows, avec le pilote BOSS.
 
 ## Installer
@@ -49,8 +50,10 @@ Le programme n'est pas signé : Windows et Mac affichent donc un avertissement l
 Windows : *Informations complémentaires → Exécuter quand même*. Sur Mac : *Réglages Système →
 Confidentialité et sécurité → Ouvrir quand même*.
 
-La première fois, le programme cherche l'éditeur installé. S'il ne le trouve pas, il demande le fichier
-`.exe`. Les quelques messages du programme lui-même sont en anglais.
+La première fois, le programme cherche l'éditeur installé, puis le téléchargement de BOSS dans le dossier
+Téléchargements (`gt1000_bts_w….zip`, décompressé ou non). S'il ne trouve ni l'un ni l'autre, il demande le
+fichier. Il n'en lit que l'interface de l'éditeur et la garde dans son propre dossier : le fichier peut être
+supprimé ensuite. Les quelques messages du programme lui-même sont en anglais.
 
 ## Ce qui a été testé
 

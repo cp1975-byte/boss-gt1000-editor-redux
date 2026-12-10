@@ -1,5 +1,29 @@
 # News
 
+## Next version
+
+**English**
+
+- The editor no longer has to be installed: the program also opens the `.zip` as it comes from the BOSS site, or
+  the installer inside it, and finds the `.zip` in your Downloads folder by itself. No Windows or Wine needed.
+
+**Português**
+
+- O editor já não tem de estar instalado: o programa também abre o `.zip` tal como vem do site da BOSS, ou o
+  instalador que está dentro dele, e encontra sozinho o `.zip` na pasta Transferências. Não é preciso Windows nem
+  Wine.
+
+**Español**
+
+- El editor ya no tiene que estar instalado: el programa también abre el `.zip` tal como viene de la web de BOSS,
+  o el instalador que lleva dentro, y encuentra solo el `.zip` en la carpeta Descargas. Sin Windows ni Wine.
+
+**Français**
+
+- L'éditeur n'a plus besoin d'être installé : le programme ouvre aussi le `.zip` tel qu'il vient du site de BOSS,
+  ou l'installateur qu'il contient, et trouve tout seul le `.zip` dans le dossier Téléchargements. Ni Windows ni
+  Wine.
+
 ## 0.3.0
 
 **English**

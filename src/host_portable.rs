@@ -91,10 +91,10 @@ pub fn bring_to_front() {
 
 /// Asks where the installed Windows program is.
 pub fn ask_for_program(_: &Screen, reason: &str) -> Option<PathBuf> {
-    let title = format!("{reason} Choose the .exe of the editor for Windows");
+    let title = format!("{reason} Choose the GT-1000 editor for Windows: the .zip downloaded from BOSS, its installer or the installed .exe");
     // Some systems show no title on a file dialog, so it is said first.
     rfd::MessageDialog::new().set_title("Estúdio GT").set_description(&title).show();
-    rfd::FileDialog::new().set_title(&title).add_filter("*.exe", &["exe"]).pick_file()
+    rfd::FileDialog::new().set_title(&title).add_filter("*.zip, *.exe", &["zip", "exe"]).pick_file()
 }
 
 /// Tells the person why the program can't go on.
