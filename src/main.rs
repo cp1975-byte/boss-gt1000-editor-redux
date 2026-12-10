@@ -18,7 +18,7 @@ mod single;
 
 use std::path::{Path, PathBuf};
 
-const USAGE: &str = "Usage: estudio-gt [--program <editor.exe>] [--screenshot <image.png>] [--convert-ir <sound.wav> <output.bin>]";
+const USAGE: &str = "Usage: boss-gt1000-editor-redux [--program <editor.exe|installer.exe|download.zip>] [--screenshot <image.png>] [--convert-ir <sound.wav> <output.bin>]";
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -53,8 +53,8 @@ fn main() {
     std::process::exit(host::run(screen, &ui, &data, config, shot).unwrap_or_else(|e| fail(&e)));
 }
 
-/// The unpacked interface: from the installed program when it is in reach, else the one kept
-/// from before, else from a file the person picks.
+/// The unpacked interface: from the installed program or BOSS's download when one is in reach,
+/// else the one kept from before, else from a file the person picks.
 fn interface(screen: &host::Screen, data: &Path, program: Option<PathBuf>, quiet: bool) -> PathBuf {
     let asked = program.is_some();
     if let Some(exe) = program.or_else(bundle::find_installed) {
@@ -70,7 +70,7 @@ fn interface(screen: &host::Screen, data: &Path, program: Option<PathBuf>, quiet
         return ui;
     }
     if quiet {
-        fail("Couldn't find the editor installed on Windows.");
+        fail("Couldn't find the editor for Windows, installed or downloaded.");
     }
     let mut reason = "Couldn't find the editor.".to_string();
     loop {

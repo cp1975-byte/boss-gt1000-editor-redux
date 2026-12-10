@@ -111,7 +111,7 @@ impl Calls {
             store: Store::new(config.to_path_buf()),
             converter: Converter::new(crate::files::own_folders().0.join("known-irs")),
             way: Mutex::default(),
-            temp: std::env::temp_dir().join(format!("estudio-gt-{}", std::process::id())),
+            temp: std::env::temp_dir().join(format!("boss-gt1000-editor-redux-{}", std::process::id())),
         }
     }
 
@@ -212,8 +212,11 @@ impl Calls {
     /// The block library, in the person's documents. Development builds can be given another
     /// folder for tests.
     fn library(&self, shell: &dyn Shell) -> Library {
-        let chosen = if cfg!(debug_assertions) { std::env::var_os("ESTUDIO_GT_BLOCKS").map(PathBuf::from) } else { None };
-        Library::new(chosen.unwrap_or_else(|| shell.folder("documents").unwrap_or_else(files::home).join(crate::blocks::FOLDER)))
+        let chosen = if cfg!(debug_assertions) { std::env::var_os("GT1000_REDUX_BLOCKS").map(PathBuf::from) } else { None };
+        Library::new(chosen.unwrap_or_else(|| {
+            let documents = shell.folder("documents").unwrap_or_else(files::home);
+            files::renamed(&documents.join(crate::blocks::OLD_FOLDER), documents.join(crate::blocks::FOLDER))
+        }))
     }
 
     /// One of the person's folders, ending in a separator.
@@ -331,8 +334,8 @@ pub fn test_run() -> Option<(String, u32)> {
     if !cfg!(debug_assertions) {
         return None;
     }
-    let script = std::fs::read_to_string(std::env::var_os("ESTUDIO_GT_TEST")?).ok()?;
-    Some((script, std::env::var("ESTUDIO_GT_FRAMES").ok()?.parse().ok()?))
+    let script = std::fs::read_to_string(std::env::var_os("GT1000_REDUX_TEST")?).ok()?;
+    Some((script, std::env::var("GT1000_REDUX_FRAMES").ok()?.parse().ok()?))
 }
 
 /// A value as a JavaScript literal.

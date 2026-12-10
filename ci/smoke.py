@@ -38,7 +38,7 @@ def main():
         temp = pathlib.Path(temp)
         exe = temp / "editor.exe"
         exe.write_bytes(editor({"index.html": (HERE / "page.html").read_bytes(), "js/part two.js": b"window.partTwo = 2;"}))
-        env = dict(os.environ, ESTUDIO_GT_HOME=str(temp), XDG_DATA_HOME=str(temp / "data"), XDG_CONFIG_HOME=str(temp / "config"), XDG_RUNTIME_DIR=str(temp))
+        env = dict(os.environ, GT1000_REDUX_HOME=str(temp), XDG_DATA_HOME=str(temp / "data"), XDG_CONFIG_HOME=str(temp / "config"), XDG_RUNTIME_DIR=str(temp))
         try:
             ended = subprocess.run([program, "--program", str(exe)], env=env, timeout=120).returncode
         except subprocess.TimeoutExpired:

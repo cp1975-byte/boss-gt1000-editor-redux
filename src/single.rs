@@ -10,7 +10,7 @@ pub fn shown_by_first_copy(config: &Path) -> bool {
     use std::os::unix::net::{UnixListener, UnixStream};
     let dir = std::env::var_os("XDG_RUNTIME_DIR").map_or_else(|| config.to_path_buf(), Into::into);
     let _ = std::fs::create_dir_all(&dir);
-    let socket = dir.join("estudio-gt.sock");
+    let socket = dir.join("boss-gt1000-editor-redux.sock");
     if let Ok(mut s) = UnixStream::connect(&socket) {
         return s.write_all(b"1").is_ok();
     }
@@ -31,7 +31,7 @@ pub fn shown_by_first_copy(config: &Path) -> bool {
 pub fn shown_by_first_copy(config: &Path) -> bool {
     use std::net::{Ipv4Addr, TcpListener, TcpStream};
     use std::time::Duration;
-    const HELLO: &[u8; 10] = b"estudio-gt";
+    const HELLO: &[u8; 24] = b"boss-gt1000-editor-redux";
     let wait = Some(Duration::from_millis(500));
     let note = config.join("running");
     let port = std::fs::read_to_string(&note).ok().and_then(|p| p.trim().parse::<u16>().ok());

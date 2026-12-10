@@ -425,9 +425,9 @@ pub fn bring_to_front() {
 /// Asks where the installed Windows program is.
 pub fn ask_for_program(Screen(g, _): &Screen, reason: &str) -> Option<PathBuf> {
     unsafe {
-        let title = cs(&format!("{reason} Choose the .exe of the editor installed on Windows"));
+        let title = cs(&format!("{reason} Choose the GT-1000 editor for Windows: the .zip downloaded from BOSS, its installer or the installed .exe"));
         let d = (g.gtk_file_chooser_native_new)(title.as_ptr(), null_mut(), 0, null(), null());
-        add_filter(g, d, &["exe".into()]);
+        add_filter(g, d, &["zip".into(), "exe".into()]);
         picked(g, d)
     }
 }
@@ -452,7 +452,7 @@ unsafe fn interface_view(g: &Gtk, wk: &WebKit) -> Ptr {
     turn(g, s, "allow-universal-access-from-file-urls", true);
     turn(g, s, "disable-web-security", true);
     turn(g, s, "media-playback-requires-user-gesture", false);
-    let debug = std::env::var_os("ESTUDIO_GT_DEBUG").is_some();
+    let debug = std::env::var_os("GT1000_REDUX_DEBUG").is_some();
     turn(g, s, "enable-developer-extras", debug);
     turn(g, s, "enable-write-console-messages-to-stdout", debug);
     // With "Chrome" in the name the interface uses Ctrl to pick several patches, as on Windows.
@@ -510,7 +510,7 @@ pub struct Screen(Gtk, WebKit);
 pub fn prepare() -> Result<Screen, String> {
     let (gtk, wk) = (Gtk::load()?, WebKit::load()?);
     unsafe {
-        (gtk.g_set_prgname)(c"estudio-gt".as_ptr());
+        (gtk.g_set_prgname)(c"boss-gt1000-editor-redux".as_ptr());
         if (gtk.gtk_init_check)(null_mut(), null_mut()) == 0 {
             return Err("There is no graphical desktop to open the window on.".into());
         }
@@ -525,8 +525,8 @@ pub fn run(Screen(gtk, wk): Screen, ui: &Path, data: &Path, config: PathBuf, sho
         let shop = shop_view(&gtk, &wk, data);
         let window = (gtk.gtk_window_new)(0);
         // Our own icon is there when a package installed it.
-        let own = (gtk.gtk_icon_theme_has_icon)((gtk.gtk_icon_theme_get_default)(), c"estudio-gt".as_ptr()) != 0;
-        let icon = if own { c"estudio-gt" } else { c"audio-x-generic" };
+        let own = (gtk.gtk_icon_theme_has_icon)((gtk.gtk_icon_theme_get_default)(), c"boss-gt1000-editor-redux".as_ptr()) != 0;
+        let icon = if own { c"boss-gt1000-editor-redux" } else { c"audio-x-generic" };
         (gtk.gtk_window_set_icon_name)(window, icon.as_ptr());
         let overlay = (gtk.gtk_overlay_new)();
         (gtk.gtk_container_add)(overlay, view);

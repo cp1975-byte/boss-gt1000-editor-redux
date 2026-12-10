@@ -1,5 +1,6 @@
-//! Finds the editor the person already has installed for Windows and unpacks its interface
-//! into their own data folder. Nothing of it ships with this program.
+//! Finds the editor for Windows the person already has, installed or as BOSS's own download (the
+//! `.zip` or the installer inside it), and unpacks its interface into their own data folder.
+//! Nothing of it ships with this program.
 
 use std::fs;
 use std::io::Read;
@@ -48,13 +49,12 @@ fn resource<'a>(d: &'a [u8], kind: &str, name: &str) -> Option<&'a [u8]> {
     d.get(at..at + len)
 }
 
-/// Unpacks a ZIP's files under `PREFIX` into `to`. Refuses names that would leave the folder.
-fn unzip(z: &[u8], to: &Path) -> Result<usize, String> {
-    let bad = || "the interface inside the program is damaged".to_string();
+/// Each file of a ZIP, as its name and its unpacked bytes, until `each` says to stop.
+fn zip_files(z: &[u8], damaged: &str, mut each: impl FnMut(&str, Vec<u8>) -> Result<bool, String>) -> Result<(), String> {
+    let bad = || damaged.to_string();
     let end = (0..z.len().saturating_sub(21)).rev().find(|&i| &z[i..i + 4] == b"PK\x05\x06").ok_or_else(bad)?;
     let count = u16le(z, end + 10).ok_or_else(bad)?;
     let mut at = u32le(z, end + 16).ok_or_else(bad)?;
-    let mut written = 0;
     for _ in 0..count {
         if z.get(at..at + 4) != Some(b"PK\x01\x02") { return Err(bad()); }
         let f = |o| u16le(z, at + o).ok_or_else(bad);
@@ -62,9 +62,7 @@ fn unzip(z: &[u8], to: &Path) -> Result<usize, String> {
         let (method, packed, size, n, extra, comment, local) = (f(10)?, g(20)?, g(24)?, f(28)?, f(30)?, f(32)?, g(42)?);
         let name = String::from_utf8_lossy(z.get(at + 46..at + 46 + n).ok_or_else(bad)?).replace('\\', "/");
         at += 46 + n + extra + comment;
-        let Some(rel) = name.strip_prefix(PREFIX) else { continue };
-        if rel.is_empty() || rel.ends_with('/') { continue; }
-        if rel.starts_with('/') || rel.split('/').any(|p| p == ".." || p.contains(':')) { return Err(bad()); }
+        if name.is_empty() || name.ends_with('/') { continue; }
         let data = local + 30 + u16le(z, local + 26).ok_or_else(bad)? + u16le(z, local + 28).ok_or_else(bad)?;
         let raw = z.get(data..data + packed).ok_or_else(bad)?;
         let mut out = Vec::with_capacity(size.min(64 << 20));
@@ -74,11 +72,70 @@ fn unzip(z: &[u8], to: &Path) -> Result<usize, String> {
             _ => return Err(bad()),
         }
         if out.len() != size { return Err(bad()); }
+        if !each(&name, out)? { break; }
+    }
+    Ok(())
+}
+
+/// Unpacks a ZIP's files under `PREFIX` into `to`. Refuses names that would leave the folder.
+fn unzip(z: &[u8], to: &Path) -> Result<usize, String> {
+    let damaged = "the interface inside the program is damaged";
+    let mut written = 0;
+    zip_files(z, damaged, |name, out| {
+        let Some(rel) = name.strip_prefix(PREFIX) else { return Ok(true) };
+        if rel.is_empty() { return Ok(true); }
+        if rel.starts_with('/') || rel.split('/').any(|p| p == ".." || p.contains(':')) { return Err(damaged.into()); }
         let path = to.join(rel);
         fs::create_dir_all(path.parent().unwrap()).and_then(|_| fs::write(&path, out)).map_err(|e| format!("couldn't save the interface: {e}"))?;
         written += 1;
-    }
+        Ok(true)
+    })?;
     Ok(written)
+}
+
+/// Whether a file name is the editor's own program, as the installer names it.
+fn is_editor_name(name: &str) -> bool {
+    let low = name.to_ascii_lowercase();
+    low.ends_with(".exe") && low.contains("gt-1000") && !low.contains("install") && !low.contains("unins")
+}
+
+/// Whether a file name is the installer BOSS ships the editor in.
+fn is_installer_name(name: &str) -> bool {
+    let low = name.to_ascii_lowercase();
+    low.ends_with(".exe") && low.contains("gt-1000") && low.contains("install")
+}
+
+/// The editor's program out of BOSS's installer (an Inno Setup program).
+fn from_installer(bytes: Vec<u8>) -> Option<Vec<u8>> {
+    let mut inno = inno::Inno::new(std::io::Cursor::new(bytes)).ok()?;
+    // The program goes to the top of the install folder; its interface has more files beside it.
+    let found = inno
+        .filtered_files(|e| e.file().normalized_destination().is_some_and(|d| !d.contains('/') && !d.contains('\\') && is_editor_name(&d)))
+        .next()?
+        .ok()?
+        .1;
+    Some(found)
+}
+
+/// The editor's program out of BOSS's download (a ZIP with the installer).
+fn from_download(z: &[u8]) -> Result<Vec<u8>, String> {
+    let mut found = None;
+    zip_files(z, "the downloaded file is damaged", |name, out| {
+        let file = name.rsplit('/').next().unwrap_or(name);
+        if is_editor_name(file) || is_installer_name(file) {
+            found = Some(out);
+            return Ok(false);
+        }
+        Ok(true)
+    })?;
+    found.ok_or_else(|| "this download doesn't have the GT-1000 editor for Windows".into())
+}
+
+/// The editor's program, from the program itself, its installer or BOSS's download.
+fn editor_program(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
+    let bytes = if bytes.starts_with(b"PK\x03\x04") { from_download(&bytes)? } else { bytes };
+    if resource(&bytes, RESOURCE_TYPE, RESOURCE_NAME).is_some() { return Ok(bytes); }
+    from_installer(bytes).ok_or_else(|| "this file isn't the GT-1000 editor for Windows, its installer or its download".into())
 }
 
 /// The drives of this computer.
@@ -113,7 +170,44 @@ pub fn find_installed() -> Option<PathBuf> {
             }
         }
     }
-    None
+    downloaded()
+}
+
+/// The person's downloads folder.
+fn downloads() -> Option<PathBuf> {
+    #[cfg(target_os = "linux")]
+    {
+        let home = PathBuf::from(std::env::var_os("HOME")?);
+        // The folder the desktop names in user-dirs.dirs, as "$HOME/..." or a full path.
+        let named = fs::read_to_string(home.join(".config/user-dirs.dirs")).ok().and_then(|t| {
+            let line = t.lines().find(|l| l.trim_start().starts_with("XDG_DOWNLOAD_DIR="))?;
+            let v = line.split_once('=')?.1.trim().trim_matches('"');
+            Some(match v.strip_prefix("$HOME") { Some(rest) => home.join(rest.trim_start_matches('/')), None => PathBuf::from(v) })
+        });
+        named.filter(|p| p.is_dir()).or_else(|| Some(home.join("Downloads")))
+    }
+    #[cfg(not(target_os = "linux"))]
+    { dirs::download_dir() }
+}
+
+/// The newest of BOSS's downloads of the editor in the downloads folder: the ZIP as it comes
+/// (gt1000_bts_w….zip), unpacked or not.
+pub fn downloaded() -> Option<PathBuf> {
+    let dir = downloads()?;
+    let is_it = |p: &Path| {
+        let name = p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+        (name.ends_with(".zip") && name.contains("gt1000") && name.contains("_w")) || is_installer_name(&name)
+    };
+    let mut found: Vec<PathBuf> = Vec::new();
+    for e in fs::read_dir(&dir).ok()?.flatten() {
+        let p = e.path();
+        if p.is_file() && is_it(&p) { found.push(p); }
+        // The folder the ZIP unpacks into, with the installer inside.
+        else if p.is_dir() && p.file_name().is_some_and(|n| n.to_string_lossy().to_ascii_lowercase().contains("gt1000")) {
+            found.extend(fs::read_dir(&p).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_file() && is_it(p)));
+        }
+    }
+    found.into_iter().max_by_key(|p| fs::metadata(p).and_then(|m| m.modified()).ok())
 }
 
 fn stamp(exe: &Path) -> Option<String> {
@@ -133,10 +227,12 @@ pub fn is_newer(data: &Path, exe: &Path) -> bool {
     stamp(exe).is_some_and(|s| fs::read_to_string(data.join("ui.source")).map_or(true, |old| old != s))
 }
 
-/// Unpacks the interface of `exe`, replacing an older one only once the new one is complete.
+/// Unpacks the interface of `exe` (the program, its installer or BOSS's download), replacing an
+/// older one only once the new one is complete.
 pub fn install(data: &Path, exe: &Path) -> Result<PathBuf, String> {
-    let bytes = fs::read(exe).map_err(|e| format!("couldn't read the installed program: {e}"))?;
-    let zip = resource(&bytes, RESOURCE_TYPE, RESOURCE_NAME).ok_or("this file isn't the GT-1000 editor for Windows")?;
+    let bytes = fs::read(exe).map_err(|e| format!("couldn't read {}: {e}", exe.display()))?;
+    let program = editor_program(bytes)?;
+    let zip = resource(&program, RESOURCE_TYPE, RESOURCE_NAME).ok_or("this file isn't the GT-1000 editor for Windows")?;
     let (dir, fresh, old) = (data.join("ui"), data.join("ui.new"), data.join("ui.old"));
     let _ = fs::remove_dir_all(&fresh);
     unzip(zip, &fresh)?;
@@ -147,4 +243,53 @@ pub fn install(data: &Path, exe: &Path) -> Result<PathBuf, String> {
     let _ = fs::remove_dir_all(&old);
     if let Some(s) = stamp(exe) { let _ = fs::write(data.join("ui.source"), s); }
     Ok(dir)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Runs with BOSS's download in GT1000_REDUX_DOWNLOAD (gt1000_bts_w….zip), which can't ship here.
+    #[test]
+    fn unpacks_boss_download_and_installer() {
+        let Some(zip) = std::env::var_os("GT1000_REDUX_DOWNLOAD").map(PathBuf::from) else { return };
+        let tmp = std::env::temp_dir().join(format!("boss-gt1000-editor-redux-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        // The ZIP as it comes.
+        let ui = install(&tmp.join("a"), &zip).unwrap();
+        assert!(ui.join("index.html").is_file());
+        // The installer inside it.
+        let mut installer = None;
+        zip_files(&fs::read(&zip).unwrap(), "damaged", |name, out| {
+            installer = Some(out);
+            assert!(is_installer_name(name));
+            Ok(false)
+        })
+        .unwrap();
+        let exe = tmp.join("BOSS TONE STUDIO for GT-1000 Installer.exe");
+        fs::create_dir_all(&tmp).unwrap();
+        fs::write(&exe, installer.unwrap()).unwrap();
+        let ui2 = install(&tmp.join("b"), &exe).unwrap();
+        // The program inside the installer, as an installed copy would be.
+        let program = editor_program(fs::read(&exe).unwrap()).unwrap();
+        let installed = tmp.join("BOSS TONE STUDIO for GT-1000.exe");
+        fs::write(&installed, program).unwrap();
+        let ui3 = install(&tmp.join("c"), &installed).unwrap();
+        let count = |d: &Path| fs::read_dir(d).unwrap().count();
+        assert_eq!(count(&ui), count(&ui2));
+        assert_eq!(count(&ui), count(&ui3));
+        // Something else is refused.
+        let other = tmp.join("other.exe");
+        fs::write(&other, b"MZ nothing").unwrap();
+        assert!(install(&tmp.join("d"), &other).is_err());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn names() {
+        assert!(is_editor_name("BOSS TONE STUDIO for GT-1000.exe"));
+        assert!(!is_editor_name("BOSS TONE STUDIO for GT-1000 Installer.exe"));
+        assert!(is_installer_name("BOSS TONE STUDIO for GT-1000 Installer.exe"));
+        assert!(!is_editor_name("unins000.exe"));
+    }
 }

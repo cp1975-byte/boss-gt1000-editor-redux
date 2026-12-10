@@ -2,9 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>Estúdio GT</string>
-    <key>CFBundleIdentifier</key><string>estudio-gt</string>
-    <key>CFBundleExecutable</key><string>estudio-gt</string>
+    <key>CFBundleName</key><string>Boss GT-1000 Editor Redux</string>
+    <key>CFBundleIdentifier</key><string>boss-gt1000-editor-redux</string>
+    <key>CFBundleExecutable</key><string>boss-gt1000-editor-redux</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.3.0</string>
     <key>CFBundleVersion</key><string>1</string>

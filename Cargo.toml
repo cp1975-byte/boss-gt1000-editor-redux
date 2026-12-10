@@ -1,11 +1,13 @@
 [package]
-name = "estudio-gt"
+name = "boss-gt1000-editor-redux"
 version = "0.3.0"
 edition = "2021"
 description = "Runs the GT-1000 editor you already own on Linux, Windows and macOS."
 
 [dependencies]
 flate2 = "1"
+# Reads BOSS's installer (Inno Setup), so the editor doesn't have to be installed first.
+inno = { version = "0.7.6", features = ["extract"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 
 # Linux opens the system's own GTK, WebKit and ALSA at run time instead (src/ffi.rs).

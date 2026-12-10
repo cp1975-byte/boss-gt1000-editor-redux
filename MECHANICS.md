@@ -11,6 +11,11 @@ The Windows program is a shell. Its interface is a web page kept as a zip in the
 window, MIDI, files, storage, the tone shop and IR conversion. This host reads that page from the
 person's own copy at run time and answers the same calls; none of it is kept in this project.
 
+The copy can be the installed program, BOSS's installer (Inno Setup; the program is the `.exe` at the top of
+the install folder, read with the `inno` library) or the `.zip` BOSS's site gives, with the installer in it
+(own choice). Looked for in that order: the installed program, then the newest download in the Downloads
+folder.
+
 On Linux the page runs in WebKitGTK with ALSA for MIDI. On Windows and macOS it runs in the system's web
 view with WinMM or Core MIDI (own choice). There the page is served from a private address, and a call is
 a request to that address that carries a key made at each start.
@@ -90,7 +95,8 @@ with and the others as they were then.
 - Nothing is saved or loaded while the unit isn't connected, or while the block uses a STOMPBOX in this
   patch, so a stompbox's own settings never change by it.
 
-Files are JSON with the extension `.gtblock`, in *Documents/Estudio GT Blocks/<kind>/<name>.gtblock*:
+Files are JSON with the extension `.gtblock`, in *Documents/Boss GT-1000 Editor Redux Blocks/<kind>/<name>.gtblock*
+(*Documents/Estudio GT Blocks* up to 0.3.0, moved on the first start after the rename; the `format` mark keeps the old name):
 `format` ("estudio-gt block"), `version` (1), `kind`, `name`, `saved`, `from` (the block it was saved
 from) and `parts` (each part's values as hexadecimal text). The list shows the files of that kind; a
 name of at most 60 characters, without the characters no system allows in a file name. Files bigger than

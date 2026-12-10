@@ -1,7 +1,7 @@
 # The .deb, .rpm and pacman packages. Run from the project folder after `cargo build --release`:
 #   VERSION=0.3.0 OWNER=you REPOSITORY=you/project nfpm package -f linux/nfpm.yaml -p deb -t .
-# It expects the program, LICENSES.txt and the program's page in pronto/estudio-gt.
-name: estudio-gt
+# It expects the program, LICENSES.txt and the program's page in pronto/boss-gt1000-editor-redux.
+name: boss-gt1000-editor-redux
 arch: amd64
 version: ${VERSION}
 release: "1"
@@ -9,16 +9,20 @@ section: sound
 maintainer: ${OWNER} <${OWNER}@users.noreply.github.com>
 homepage: https://github.com/${REPOSITORY}
 license: custom
+# The program was called Estúdio GT up to 0.3.0; this package takes the old one's place.
+replaces: [estudio-gt]
+conflicts: [estudio-gt]
+provides: [estudio-gt]
 description: |
   Opens the GT-1000 editor you already have
   Reads the interface from your own copy of the official Windows editor.
   Nothing of that editor is included. Not affiliated with Roland or BOSS.
 contents:
-  - { src: pronto/estudio-gt/estudio-gt, dst: /usr/bin/estudio-gt, file_info: { mode: 0755 } }
-  - { src: linux/estudio-gt.desktop, dst: /usr/share/applications/estudio-gt.desktop, file_info: { mode: 0644 } }
-  - { src: linux/estudio-gt.svg, dst: /usr/share/icons/hicolor/scalable/apps/estudio-gt.svg, file_info: { mode: 0644 } }
-  - { src: "README*.md", dst: /usr/share/doc/estudio-gt/, file_info: { mode: 0644 } }
-  - { src: pronto/estudio-gt/LICENSES.txt, dst: /usr/share/licenses/estudio-gt/LICENSES.txt, file_info: { mode: 0644 } }
+  - { src: pronto/boss-gt1000-editor-redux/boss-gt1000-editor-redux, dst: /usr/bin/boss-gt1000-editor-redux, file_info: { mode: 0755 } }
+  - { src: linux/boss-gt1000-editor-redux.desktop, dst: /usr/share/applications/boss-gt1000-editor-redux.desktop, file_info: { mode: 0644 } }
+  - { src: linux/boss-gt1000-editor-redux.svg, dst: /usr/share/icons/hicolor/scalable/apps/boss-gt1000-editor-redux.svg, file_info: { mode: 0644 } }
+  - { src: "README*.md", dst: /usr/share/doc/boss-gt1000-editor-redux/, file_info: { mode: 0644 } }
+  - { src: pronto/boss-gt1000-editor-redux/LICENSES.txt, dst: /usr/share/licenses/boss-gt1000-editor-redux/LICENSES.txt, file_info: { mode: 0644 } }
 # The libraries are opened while the program runs, so no tool can find these by itself.
 overrides:
   deb:

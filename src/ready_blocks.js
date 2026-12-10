@@ -1,5 +1,5 @@
 // The ready-made blocks of the block library: starting points for the effects the GT-1000 has.
-// Estúdio GT's own settings for the GT-1000. Where it has the same kind of effect, the times, speeds,
+// Boss GT-1000 Editor Redux's own settings for the GT-1000. Where it has the same kind of effect, the times, speeds,
 // ratios and filters were guided by the blocks Leon Todd shares for Fractal units (MECHANICS.md);
 // none of those files is in here. Each entry says only what differs
 // from the editor's own default for that block, by the editor's names for the settings; blocks.js
