@@ -4,9 +4,6 @@
 
 Abre o editor da GT-1000 que já tem, em Linux, Windows e Mac.
 
-Até à versão 0.3.0 chamava-se *Estúdio GT*. As definições e a biblioteca de blocos passam para o novo nome
-sozinhas no primeiro arranque.
-
 O editor oficial para Windows é uma página web dentro de um programa. O Boss GT-1000 Editor Redux lê essa página da **sua
 própria cópia** do editor e faz o resto: a janela, a ligação à pedaleira, os ficheiros, a loja de timbres e
 a conversão de IR. Nada do editor original vem neste projeto.
