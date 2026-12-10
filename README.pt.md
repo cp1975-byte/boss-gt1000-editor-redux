@@ -1,10 +1,13 @@
 [English](README.md) · **Português** · [Español](README.es.md) · [Français](README.fr.md)
 
-# Estúdio GT
+# Boss GT-1000 Editor Redux
 
 Abre o editor da GT-1000 que já tem, em Linux, Windows e Mac.
 
-O editor oficial para Windows é uma página web dentro de um programa. O Estúdio GT lê essa página da **sua
+Até à versão 0.3.0 chamava-se *Estúdio GT*. As definições e a biblioteca de blocos passam para o novo nome
+sozinhas no primeiro arranque.
+
+O editor oficial para Windows é uma página web dentro de um programa. O Boss GT-1000 Editor Redux lê essa página da **sua
 própria cópia** do editor e faz o resto: a janela, a ligação à pedaleira, os ficheiros, a loja de timbres e
 a conversão de IR. Nada do editor original vem neste projeto.
 
@@ -36,13 +39,13 @@ Descarregue o ficheiro do seu sistema em [Releases](../../releases). O que mudou
 
 | Sistema | Ficheiro | O que fazer |
 |---|---|---|
-| Debian 12, Ubuntu 22.04, Mint 21 ou mais recente | `.deb` | `sudo apt install ./estudio-gt_*.deb` |
-| Fedora | `.rpm` | `sudo dnf install ./estudio-gt-*.rpm` |
-| openSUSE Tumbleweed | `.rpm` | `sudo zypper install --allow-unsigned-rpm ./estudio-gt-*.rpm` |
-| Arch, Manjaro | `.pkg.tar.zst` | `sudo pacman -U estudio-gt-*.pkg.tar.zst` |
-| Outro Linux | `linux.tar.gz` | Extrair e abrir `estudio-gt`. Precisa de GTK 3, WebKitGTK 4.1, ALSA e glibc 2.35. |
-| Windows 10 ou 11 | `windows.zip` | Extrair e abrir `Estudio GT.exe`. Precisa do WebView2, que costuma já vir no Windows. |
-| macOS 11 ou mais recente | `mac.zip` | Extrair e abrir `Estudio GT.app`. |
+| Debian 12, Ubuntu 22.04, Mint 21 ou mais recente | `.deb` | `sudo apt install ./boss-gt1000-editor-redux_*.deb` |
+| Fedora | `.rpm` | `sudo dnf install ./boss-gt1000-editor-redux-*.rpm` |
+| openSUSE Tumbleweed | `.rpm` | `sudo zypper install --allow-unsigned-rpm ./boss-gt1000-editor-redux-*.rpm` |
+| Arch, Manjaro | `.pkg.tar.zst` | `sudo pacman -U boss-gt1000-editor-redux-*.pkg.tar.zst` |
+| Outro Linux | `linux.tar.gz` | Extrair e abrir `boss-gt1000-editor-redux`. Precisa de GTK 3, WebKitGTK 4.1, ALSA e glibc 2.35. |
+| Windows 10 ou 11 | `windows.zip` | Extrair e abrir `Boss GT-1000 Editor Redux.exe`. Precisa do WebView2, que costuma já vir no Windows. |
+| macOS 11 ou mais recente | `mac.zip` | Extrair e abrir `Boss GT-1000 Editor Redux.app`. |
 
 Os ficheiros para Linux são para computadores Intel e AMD de 64 bits.
 
@@ -86,7 +89,7 @@ um FX do FX 1 no FX 4.
 - **Load** (carregar): escolha um bloco e carregue em Load (ou clique duas vezes). O editor e a pedaleira
   mudam logo, como quando roda um botão; grave o patch para o manter. O bloco fica ligado ou desligado
   como estava.
-- **Open folder** (abrir pasta): os ficheiros ficam em *Documentos/Estudio GT Blocks*, uma pasta por tipo
+- **Open folder** (abrir pasta): os ficheiros ficam em *Documentos/Boss GT-1000 Editor Redux Blocks*, uma pasta por tipo
   de bloco. Ficheiros de outras pessoas copiados para lá aparecem na lista.
 
 A lista tem também 163 blocos **prontos** (READY-MADE), a seguir aos seus: 15 compressores, 23 chorus, 24
@@ -142,4 +145,4 @@ Os pormenores estão em [MECHANICS.md](MECHANICS.md) (em inglês).
 ## Criar a partir do código
 
 Com o [Rust](https://rustup.rs) instalado: `cargo build --release`. O programa fica em `target/release`.
-`python3 ci/smoke.py target/release/estudio-gt` abre-o com uma página de teste e verifica as respostas.
+`python3 ci/smoke.py target/release/boss-gt1000-editor-redux` abre-o com uma página de teste e verifica as respostas.

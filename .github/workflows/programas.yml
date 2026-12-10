@@ -48,39 +48,39 @@ jobs:
         if: matrix.system == 'linux'
         run: |
           cargo build --release --locked
-          mkdir -p pronto/estudio-gt
-          cp target/release/estudio-gt pronto/estudio-gt/
-          xvfb-run -a python3 ci/smoke.py pronto/estudio-gt/estudio-gt
+          mkdir -p pronto/boss-gt1000-editor-redux
+          cp target/release/boss-gt1000-editor-redux pronto/boss-gt1000-editor-redux/
+          xvfb-run -a python3 ci/smoke.py pronto/boss-gt1000-editor-redux/boss-gt1000-editor-redux
 
       - name: Programa (Windows)
         if: matrix.system == 'windows'
         run: |
           cargo build --release --locked
-          mkdir -p pronto/estudio-gt
-          cp target/release/estudio-gt.exe "pronto/estudio-gt/Estudio GT.exe"
-          PYTHONUTF8=1 python ci/smoke.py "pronto/estudio-gt/Estudio GT.exe"
+          mkdir -p pronto/boss-gt1000-editor-redux
+          cp target/release/boss-gt1000-editor-redux.exe "pronto/boss-gt1000-editor-redux/Boss GT-1000 Editor Redux.exe"
+          PYTHONUTF8=1 python ci/smoke.py "pronto/boss-gt1000-editor-redux/Boss GT-1000 Editor Redux.exe"
 
       - name: Programa (Mac)
         if: matrix.system == 'mac'
         run: |
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
           cargo build --release --locked --target aarch64-apple-darwin --target x86_64-apple-darwin
-          app="pronto/estudio-gt/Estudio GT.app/Contents"
+          app="pronto/boss-gt1000-editor-redux/Boss GT-1000 Editor Redux.app/Contents"
           mkdir -p "$app/MacOS"
           cp ci/Info.plist "$app/"
-          lipo -create -output "$app/MacOS/estudio-gt" target/{aarch64,x86_64}-apple-darwin/release/estudio-gt
-          codesign --force --sign - "pronto/estudio-gt/Estudio GT.app"
-          python3 ci/smoke.py "$app/MacOS/estudio-gt"
+          lipo -create -output "$app/MacOS/boss-gt1000-editor-redux" target/{aarch64,x86_64}-apple-darwin/release/boss-gt1000-editor-redux
+          codesign --force --sign - "pronto/boss-gt1000-editor-redux/Boss GT-1000 Editor Redux.app"
+          python3 ci/smoke.py "$app/MacOS/boss-gt1000-editor-redux"
 
       - name: Licenças e embalagem
         run: |
-          PYTHONUTF8=1 $(command -v python3 || echo python) ci/licences.py pronto/estudio-gt/LICENSES.txt
-          cp README*.md pronto/estudio-gt/
+          PYTHONUTF8=1 $(command -v python3 || echo python) ci/licences.py pronto/boss-gt1000-editor-redux/LICENSES.txt
+          cp README*.md pronto/boss-gt1000-editor-redux/
           cd pronto
           case ${{ matrix.system }} in
-            linux) tar czf estudio-gt-linux.tar.gz estudio-gt ;;
-            windows) 7z a estudio-gt-windows.zip estudio-gt ;;
-            mac) ditto -c -k estudio-gt estudio-gt-mac.zip ;;
+            linux) tar czf boss-gt1000-editor-redux-linux.tar.gz boss-gt1000-editor-redux ;;
+            windows) 7z a boss-gt1000-editor-redux-windows.zip boss-gt1000-editor-redux ;;
+            mac) ditto -c -k boss-gt1000-editor-redux boss-gt1000-editor-redux-mac.zip ;;
           esac
 
       - name: Pacotes .deb, .rpm e pacman
@@ -99,8 +99,8 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: estudio-gt-${{ matrix.system }}
-          path: pronto/estudio-gt?*.*
+          name: boss-gt1000-editor-redux-${{ matrix.system }}
+          path: pronto/boss-gt1000-editor-redux?*.*
           if-no-files-found: error
 
   # Each package is installed by its own system, which also has to find the libraries it asks for.
@@ -123,14 +123,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: estudio-gt-linux
+          name: boss-gt1000-editor-redux-linux
       - name: Instalar e testar
         env:
           DEBIAN_FRONTEND: noninteractive
           INSTALL: ${{ matrix.install }}
         run: >
           docker run --rm --shm-size=1g -e DEBIAN_FRONTEND -e LC_ALL=C.UTF-8 -v "$PWD:/project" -w /project "${{ matrix.image }}"
-          sh -ec "$INSTALL; test -f /usr/share/applications/estudio-gt.desktop; xvfb-run -a python3 ci/smoke.py /usr/bin/estudio-gt"
+          sh -ec "$INSTALL; test -f /usr/share/applications/boss-gt1000-editor-redux.desktop; xvfb-run -a python3 ci/smoke.py /usr/bin/boss-gt1000-editor-redux"
 
   publicar:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -149,7 +149,7 @@ jobs:
           awk -v title="## ${GITHUB_REF_NAME#v}" '/^## / { on = $0 == title; next } on' NEWS.md > notes.md
           grep -q . notes.md
           printf -- '---\n\n%s\n' "$NOTES" >> notes.md
-          gh release create "$GITHUB_REF_NAME" pronto/estudio-gt* --title "Estúdio GT $GITHUB_REF_NAME" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" pronto/boss-gt1000-editor-redux* --title "Boss GT-1000 Editor Redux $GITHUB_REF_NAME" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

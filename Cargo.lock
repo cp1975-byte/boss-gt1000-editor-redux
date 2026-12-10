@@ -127,6 +127,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "boss-gt1000-editor-redux"
+version = "0.3.0"
+dependencies = [
+ "dirs",
+ "flate2",
+ "inno",
+ "midir",
+ "muda",
+ "rfd",
+ "serde_json",
+ "tao",
+ "wry",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -606,21 +621,6 @@ checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "estudio-gt"
-version = "0.3.0"
-dependencies = [
- "dirs",
- "flate2",
- "inno",
- "midir",
- "muda",
- "rfd",
- "serde_json",
- "tao",
- "wry",
 ]
 
 [[package]]

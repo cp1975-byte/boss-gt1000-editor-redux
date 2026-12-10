@@ -6,7 +6,7 @@ use std::sync::mpsc::{channel, Sender};
 use std::thread::{spawn, JoinHandle};
 use std::time::Instant;
 
-const NAME: &str = "estudio-gt";
+const NAME: &str = "boss-gt1000-editor-redux";
 
 pub fn ports(input: bool) -> Vec<Port> {
     let names: Vec<(String, String)> = if input {

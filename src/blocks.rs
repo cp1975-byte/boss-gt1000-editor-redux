@@ -8,9 +8,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// The folder the library goes in, inside the person's documents.
-pub const FOLDER: &str = "Estudio GT Blocks";
+pub const FOLDER: &str = "Boss GT-1000 Editor Redux Blocks";
+/// The folder's name up to 0.3.0, before the program was renamed; moved to `FOLDER` when found.
+pub const OLD_FOLDER: &str = "Estudio GT Blocks";
 pub const EXTENSION: &str = "gtblock";
-/// What a block file says it is.
+/// What a block file says it is. Kept from the program's old name, so files from before the
+/// rename and after it are the same.
 pub const MARK: &str = "estudio-gt block";
 /// A block file is a few kilobytes at most; anything much bigger isn't one.
 const LARGEST: u64 = 256 * 1024;
@@ -167,7 +170,7 @@ mod tests {
 
     #[test]
     fn keeps_lists_loads_and_deletes_blocks() {
-        let dir = std::env::temp_dir().join(format!("estudio-gt-blocks-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("boss-gt1000-editor-redux-blocks-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let lib = Library::new(dir.clone());
         assert_eq!(lib.list("preamp").unwrap(), "[]");
@@ -193,7 +196,7 @@ mod tests {
 
     #[test]
     fn refuses_what_the_unit_cant_take() {
-        let lib = Library::new(std::env::temp_dir().join("estudio-gt-never-written"));
+        let lib = Library::new(std::env::temp_dir().join("boss-gt1000-editor-redux-never-written"));
         assert!(lib.folder("../x").is_err());
         assert!(check(&serde_json::from_str(&block("preamp", "0080")).unwrap(), "preamp").is_err());
         assert!(check(&serde_json::from_str(&block("preamp", "001")).unwrap(), "preamp").is_err());

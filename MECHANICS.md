@@ -95,7 +95,8 @@ with and the others as they were then.
 - Nothing is saved or loaded while the unit isn't connected, or while the block uses a STOMPBOX in this
   patch, so a stompbox's own settings never change by it.
 
-Files are JSON with the extension `.gtblock`, in *Documents/Estudio GT Blocks/<kind>/<name>.gtblock*:
+Files are JSON with the extension `.gtblock`, in *Documents/Boss GT-1000 Editor Redux Blocks/<kind>/<name>.gtblock*
+(*Documents/Estudio GT Blocks* up to 0.3.0, moved on the first start after the rename; the `format` mark keeps the old name):
 `format` ("estudio-gt block"), `version` (1), `kind`, `name`, `saved`, `from` (the block it was saved
 from) and `parts` (each part's values as hexadecimal text). The list shows the files of that kind; a
 name of at most 60 characters, without the characters no system allows in a file name. Files bigger than

@@ -18,7 +18,7 @@ mod single;
 
 use std::path::{Path, PathBuf};
 
-const USAGE: &str = "Usage: estudio-gt [--program <editor.exe|installer.exe|download.zip>] [--screenshot <image.png>] [--convert-ir <sound.wav> <output.bin>]";
+const USAGE: &str = "Usage: boss-gt1000-editor-redux [--program <editor.exe|installer.exe|download.zip>] [--screenshot <image.png>] [--convert-ir <sound.wav> <output.bin>]";
 
 fn main() {
     let mut args = std::env::args().skip(1);

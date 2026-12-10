@@ -1,13 +1,13 @@
 [Desktop Entry]
 Type=Application
-Name=Estúdio GT
+Name=Boss GT-1000 Editor Redux
 Comment=Open the GT-1000 editor you already have
 Comment[pt]=Abre o editor da GT-1000 que já tem
 Comment[es]=Abre el editor de la GT-1000 que ya tiene
 Comment[fr]=Ouvre l'éditeur de la GT-1000 que vous avez déjà
-Exec=estudio-gt
-Icon=estudio-gt
+Exec=boss-gt1000-editor-redux
+Icon=boss-gt1000-editor-redux
 Terminal=false
 Categories=AudioVideo;Audio;Midi;
 Keywords=guitar;MIDI;IR;GT-1000;
-StartupWMClass=estudio-gt
+StartupWMClass=boss-gt1000-editor-redux

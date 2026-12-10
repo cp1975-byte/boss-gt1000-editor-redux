@@ -93,14 +93,14 @@ pub fn bring_to_front() {
 pub fn ask_for_program(_: &Screen, reason: &str) -> Option<PathBuf> {
     let title = format!("{reason} Choose the GT-1000 editor for Windows: the .zip downloaded from BOSS, its installer or the installed .exe");
     // Some systems show no title on a file dialog, so it is said first.
-    rfd::MessageDialog::new().set_title("Estúdio GT").set_description(&title).show();
+    rfd::MessageDialog::new().set_title("Boss GT-1000 Editor Redux").set_description(&title).show();
     rfd::FileDialog::new().set_title(&title).add_filter("*.zip, *.exe", &["zip", "exe"]).pick_file()
 }
 
 /// Tells the person why the program can't go on.
 #[cfg_attr(debug_assertions, allow(dead_code))]
 pub fn complain(message: &str) {
-    rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("Estúdio GT").set_description(message).show();
+    rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("Boss GT-1000 Editor Redux").set_description(message).show();
 }
 
 #[derive(Default)]
@@ -211,7 +211,7 @@ fn serve(calls: &Calls, live: &Live, ui: &Path, key: &str, request: Request<Vec<
 
 fn interface_view(window: &Window, web: &mut WebContext, calls: Arc<Calls>, live: Arc<Live>, ui: PathBuf) -> wry::Result<WebView> {
     let key = new_key();
-    let debug = cfg!(debug_assertions) && std::env::var_os("ESTUDIO_GT_DEBUG").is_some();
+    let debug = cfg!(debug_assertions) && std::env::var_os("GT1000_REDUX_DEBUG").is_some();
     WebViewBuilder::new_with_web_context(web)
         .with_bounds(whole(window))
         .with_user_agent(format!("{AGENT} {HOST_MARK}"))
@@ -365,7 +365,7 @@ fn open_window(events: &EventLoop<Act>, place: &Value) -> Result<Window, String>
     let (least_w, least_h) = (area.width.min(WIDTH as f64), area.height.min(HEIGHT as f64));
     let size = |k: &str, least: f64| (n(k).unwrap_or(0) as f64).max(least);
     let mut window = WindowBuilder::new()
-        .with_title("Estúdio GT")
+        .with_title("Boss GT-1000 Editor Redux")
         .with_min_inner_size(LogicalSize::new(least_w, least_h))
         .with_inner_size(LogicalSize::new(size("width", least_w), size("height", least_h)))
         .with_maximized(place["maximized"] == true);
@@ -405,7 +405,7 @@ fn menu() -> Option<muda::Menu> {
     // The only item of our own. The system's would end the program without telling the unit.
     let quit = MenuItem::new("Quit", true, Some(Accelerator::new(Modifiers::META, Code::KeyQ)));
     MenuEvent::set_event_handler(Some(Arc::new(|_| soon(Act::Close))));
-    let app = Submenu::with_items("Estúdio GT", true, &[&Item::hide(None), &Item::separator(), &quit]).ok()?;
+    let app = Submenu::with_items("Boss GT-1000 Editor Redux", true, &[&Item::hide(None), &Item::separator(), &quit]).ok()?;
     let edit = Submenu::with_items(
         "Edit",
         true,
@@ -514,7 +514,7 @@ mod tests {
 
     #[test]
     fn serves_only_its_own_folder() {
-        let dir = std::env::temp_dir().join(format!("estudio-gt-ui-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("boss-gt1000-editor-redux-ui-{}", std::process::id()));
         files::replace(&dir.join("ui/a b.js"), b"1").unwrap();
         files::replace(&dir.join("secret"), b"2").unwrap();
         let ui = dir.join("ui");

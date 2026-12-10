@@ -1,4 +1,4 @@
-// The block library, added to the editor's own page by Estúdio GT: a LIBRARY button beside each
+// The block library, added to the editor's own page by Boss GT-1000 Editor Redux: a LIBRARY button beside each
 // block's STOMPBOX button saves that block's settings as a file of its own, and loads saved ones
 // back into the patch being edited, the way the editor itself does when the unit sends them.
 // After the person's own blocks come the ready-made ones of ready_blocks.js.
@@ -60,7 +60,7 @@
         pdl: one('pedal', 'Pedal FX', 'Temp_patch%pedalFx')
     };
 
-    // A call to Estúdio GT, answered at once: a value, or an error.
+    // A call to Boss GT-1000 Editor Redux, answered at once: a value, or an error.
     function host(name, args) {
         var request = ['$$blk_' + name].concat((args || []).map(function (a) { return encodeURIComponent(String(a)); }));
         var reply = String(window.prompt(request.join('\f')) || '');

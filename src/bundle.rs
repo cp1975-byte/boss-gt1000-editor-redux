@@ -249,11 +249,11 @@ pub fn install(data: &Path, exe: &Path) -> Result<PathBuf, String> {
 mod tests {
     use super::*;
 
-    /// Runs with BOSS's download in ESTUDIO_GT_DOWNLOAD (gt1000_bts_w….zip), which can't ship here.
+    /// Runs with BOSS's download in GT1000_REDUX_DOWNLOAD (gt1000_bts_w….zip), which can't ship here.
     #[test]
     fn unpacks_boss_download_and_installer() {
-        let Some(zip) = std::env::var_os("ESTUDIO_GT_DOWNLOAD").map(PathBuf::from) else { return };
-        let tmp = std::env::temp_dir().join(format!("estudio-gt-test-{}", std::process::id()));
+        let Some(zip) = std::env::var_os("GT1000_REDUX_DOWNLOAD").map(PathBuf::from) else { return };
+        let tmp = std::env::temp_dir().join(format!("boss-gt1000-editor-redux-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         // The ZIP as it comes.
         let ui = install(&tmp.join("a"), &zip).unwrap();

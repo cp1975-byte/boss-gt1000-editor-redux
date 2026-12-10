@@ -12,6 +12,11 @@ pub fn home() -> PathBuf {
     std::env::home_dir().unwrap_or_else(std::env::temp_dir)
 }
 
+/// The name of this program's own folders.
+const NAME: &str = "boss-gt1000-editor-redux";
+/// What they were called before the program was renamed (up to 0.3.0).
+const OLD_NAME: &str = "estudio-gt";
+
 /// This program's own folders for what it keeps and for the person's settings.
 #[cfg(target_os = "linux")]
 pub fn own_folders() -> (PathBuf, PathBuf) {
@@ -20,7 +25,8 @@ pub fn own_folders() -> (PathBuf, PathBuf) {
 
 #[cfg(not(target_os = "linux"))]
 pub fn own_folders() -> (PathBuf, PathBuf) {
-    let root = std::env::var_os("ESTUDIO_GT_HOME").map(PathBuf::from).or_else(dirs::data_dir).unwrap_or_else(home).join("estudio-gt");
+    let parent = std::env::var_os("GT1000_REDUX_HOME").map(PathBuf::from).or_else(dirs::data_dir).unwrap_or_else(home);
+    let root = renamed(&parent.join(OLD_NAME), parent.join(NAME));
     (root.join("data"), root.join("settings"))
 }
 
@@ -28,7 +34,18 @@ pub fn own_folders() -> (PathBuf, PathBuf) {
 #[cfg(target_os = "linux")]
 fn base(var: &str, fallback: &str) -> PathBuf {
     let root = std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home().join(fallback));
-    root.join("estudio-gt")
+    renamed(&root.join(OLD_NAME), root.join(NAME))
+}
+
+/// `new`, after moving `old` there when only `old` is there: the folder of a version from before
+/// a rename keeps its contents.
+pub fn renamed(old: &Path, new: PathBuf) -> PathBuf {
+    if !new.exists() && old.is_dir() {
+        if let Err(e) = fs::rename(old, &new) {
+            eprintln!("Couldn't move {} to {}: {e}", old.display(), new.display());
+        }
+    }
+    new
 }
 
 /// Writes the whole file or leaves the old one as it was.
@@ -138,8 +155,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn renamed_moves_only_when_new_is_missing() {
+        let dir = std::env::temp_dir().join(format!("boss-gt1000-editor-redux-rename-{}", std::process::id()));
+        let (old, new) = (dir.join("old"), dir.join("new"));
+        fs::create_dir_all(&old).unwrap();
+        fs::write(old.join("a"), b"1").unwrap();
+        assert_eq!(renamed(&old, new.clone()), new);
+        assert!(new.join("a").is_file() && !old.exists());
+        // With both there, nothing moves.
+        fs::create_dir_all(&old).unwrap();
+        renamed(&old, new.clone());
+        assert!(old.exists() && new.join("a").is_file());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn store_and_files() {
-        let dir = std::env::temp_dir().join(format!("estudio-gt-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("boss-gt1000-editor-redux-test-{}", std::process::id()));
         let s = Store::new(dir.clone());
         assert_eq!(s.get(Some("../x")), "");
         s.set(Some("../x"), "olá").unwrap();

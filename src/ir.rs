@@ -918,7 +918,7 @@ mod tests {
         assert!(apart < 0.01, "{apart} dB");
 
         // So what was made of one is used for the other, but not for another way or sound.
-        let memory = std::env::temp_dir().join(format!("estudio-gt-known-{}", std::process::id()));
+        let memory = std::env::temp_dir().join(format!("boss-gt1000-editor-redux-known-{}", std::process::id()));
         let _ = std::fs::remove_file(&memory);
         let sent: Vec<f32> = (0..119).map(|i| i as f32).collect();
         let found = |way, goal: &[f64]| known::find(&memory, way, &closer::levels(goal));
@@ -993,7 +993,7 @@ mod tests {
     fn keeps_the_silence_of_a_raw_recording() {
         let mpt: Vec<f64> = (0..6000).map(|i| i as f64).map(|i| 0.5 * (-i / 400.0).exp() * (i / 40.0).cos()).collect();
         let raw: Vec<f64> = vec![0.0; 150].into_iter().chain(mpt.iter().copied()).collect();
-        let dir = std::env::temp_dir().join(format!("estudio-gt-silence-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("boss-gt1000-editor-redux-silence-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = |name: &str, x: &[f64]| {
             let path = dir.join(name);
