@@ -128,7 +128,7 @@ dependencies = [
 
 [[package]]
 name = "boss-gt1000-editor-redux"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "dirs",
  "flate2",

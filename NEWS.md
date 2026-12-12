@@ -1,6 +1,6 @@
 # News
 
-## Next version
+## 0.4.0
 
 **English**
 

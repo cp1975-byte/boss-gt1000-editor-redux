@@ -57,12 +57,16 @@ fn main() {
 /// else the one kept from before, else from a file the person picks.
 fn interface(screen: &host::Screen, data: &Path, program: Option<PathBuf>, quiet: bool) -> PathBuf {
     let asked = program.is_some();
+    let mut reason = "Couldn't find the editor.".to_string();
     if let Some(exe) = program.or_else(bundle::find_installed) {
         if asked || bundle::unpacked(data).is_none() || bundle::is_newer(data, &exe) {
             match bundle::install(data, &exe) {
                 Ok(ui) => return ui,
                 Err(e) if asked => fail(&e),
-                Err(e) => eprintln!("{}: {e}", exe.display()),
+                Err(e) => {
+                    eprintln!("{}: {e}", exe.display());
+                    reason = format!("Couldn't open {}: {e}.", exe.display());
+                }
             }
         }
     }
@@ -72,7 +76,6 @@ fn interface(screen: &host::Screen, data: &Path, program: Option<PathBuf>, quiet
     if quiet {
         fail("Couldn't find the editor for Windows, installed or downloaded.");
     }
-    let mut reason = "Couldn't find the editor.".to_string();
     loop {
         let Some(exe) = host::ask_for_program(screen, &reason) else { std::process::exit(1) };
         match bundle::install(data, &exe) {
