@@ -133,7 +133,8 @@ jobs:
           sh -ec "$INSTALL; test -f /usr/share/applications/boss-gt1000-editor-redux.desktop; xvfb-run -a python3 ci/smoke.py /usr/bin/boss-gt1000-editor-redux"
 
   publicar:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # A pushed tag v*, or a push to main whose version in Cargo.toml has no release yet.
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
     needs: [criar, instalar]
     runs-on: ubuntu-latest
     permissions:
@@ -146,10 +147,16 @@ jobs:
           merge-multiple: true
       # This version's part of NEWS.md, then where the instructions are.
       - run: |
-          awk -v title="## ${GITHUB_REF_NAME#v}" '/^## / { on = $0 == title; next } on' NEWS.md > notes.md
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+            if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already out."; exit 0; fi
+          fi
+          awk -v title="## ${tag#v}" '/^## / { on = $0 == title; next } on' NEWS.md > notes.md
           grep -q . notes.md
           printf -- '---\n\n%s\n' "$NOTES" >> notes.md
-          gh release create "$GITHUB_REF_NAME" pronto/boss-gt1000-editor-redux* --title "Boss GT-1000 Editor Redux $GITHUB_REF_NAME" --notes-file notes.md
+          gh release create "$tag" pronto/boss-gt1000-editor-redux* --target "$GITHUB_SHA" --title "Boss GT-1000 Editor Redux $tag" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
