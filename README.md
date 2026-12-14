@@ -11,17 +11,16 @@ IR conversion. Nothing of the original editor is included in this project.
 > Independent project, not affiliated with Roland or BOSS. Names belong to their owners. Read the official
 > editor's terms of use before using or sharing this.
 
-## New in 0.3.0
+## New in 0.5.0
 
-- **Block library**: save the settings of a single block (an amp, a delay, an FX...) and load them into any
-  patch. See [Block library](#block-library).
-- **163 ready-made blocks**, only with effects the GT-1000 has. 66 of them aim at well-known units: the
-  Dimension chorus, the Rockman, tape echoes, classic overdrives, phasers, flangers...
-- **Keep the silence**, a new IR conversion that keeps the silence at the start of RAW IRs, to blend two from
-  the same session. See [IR conversion](#ir-conversion).
+- **Closer** is now the closest IR conversion: it goes on from *Experimental*, moves each echo to the sample
+  that fits best (as the GT-1000's own cabinets do) and tunes the levels again. It only sends that when it
+  really is closer, otherwise what *Experimental* found. See [IR conversion](#ir-conversion).
+- **IR compare**, a separate program: your IR next to what the GT-1000 would play with each conversion, and how
+  loud it is next to the unit's own cabinets. See [IR compare](#ir-compare-a-separate-program).
 
-The ready-made blocks and the new conversion haven't been heard on a GT-1000 yet: start with the volume low.
-Earlier versions are in the [news](NEWS.md).
+The new *Closer* hasn't been heard on a GT-1000 yet: start with the volume low. Earlier versions are in the
+[news](NEWS.md).
 
 ## What you need
 
