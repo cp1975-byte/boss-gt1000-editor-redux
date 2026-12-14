@@ -1,0 +1,439 @@
+//! The last step of the closer way: it starts from what the experimental way sends and keeps its
+//! form (the same seven filters and four resonances, 32 echoes, inside the same limits). Only two
+//! things change:
+//!
+//! 1. Where the echoes are: any sample below `ECHO_SPAN`, not only every `ECHO_STEP`th. The unit's
+//!    own cabinets do the same: of their 31042 echoes in firmware 4.02, 13437 are not on a
+//!    multiple of 7.
+//! 2. How loud the echoes and resonances are, so that the curve in dB comes close to the IR's both
+//!    pitch by pitch and smoothed by thirds of an octave. Big differences (deep notches, the steep
+//!    fall above the cabinet's top) count only in proportion (`ROBUST`), so they don't pull the
+//!    rest away.
+//!
+//! The result is then set to the experimental way's level at 200-300 Hz, where every way sets its
+//! level, and kept only if it is closer to the recording than the experimental result by another
+//! measure (`apart`); otherwise the experimental result is sent. MECHANICS.md has the results.
+
+use super::*;
+
+/// Pitches compared, evenly spread by ear.
+const POINTS: usize = 400;
+const LOW: f64 = 40.0;
+const HIGH: f64 = 20000.0;
+/// Smoothed comparison: a third of an octave around each pitch.
+const THIRD: f64 = 1.0 / 3.0;
+const DB: f64 = 8.685889638065035; // 20 / ln 10
+
+struct Problem {
+    /// Filters' response at each pitch.
+    filter: Vec<Complex>,
+    /// Resonances' response at each pitch.
+    rings: Vec<Vec<Complex>>,
+    /// Pitch of each point (radians per sample at RATE).
+    turns: Vec<f64>,
+    /// Target in dB at each point.
+    target: Vec<f64>,
+    weight: Vec<f64>,
+    /// For each point, the points within a third of an octave around it.
+    window: Vec<(usize, usize)>,
+    smooth_weight: f64,
+}
+
+struct State {
+    places: Vec<usize>,
+    /// Echo levels then the 4 resonance levels, then the overall dB offset.
+    x: Vec<f64>,
+}
+
+fn cmul(a: Complex, b: Complex) -> Complex {
+    Complex { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re }
+}
+
+fn resp(f: &Biquad, w: f64) -> Complex {
+    let ((s1, c1), (s2, c2)) = (w.sin_cos(), (2.0 * w).sin_cos());
+    let top = Complex { re: f.b[0] + f.b[1] * c1 + f.b[2] * c2, im: -f.b[1] * s1 - f.b[2] * s2 };
+    let bottom = Complex { re: 1.0 - f.a[0] * c1 - f.a[1] * c2, im: f.a[0] * s1 + f.a[1] * s2 };
+    let size = bottom.re * bottom.re + bottom.im * bottom.im;
+    cmul(top, Complex { re: bottom.re / size, im: -bottom.im / size })
+}
+
+impl Problem {
+    fn n(&self) -> usize {
+        self.turns.len()
+    }
+
+    /// dB at each point, and the dry sum D at each point.
+    fn model(&self, s: &State) -> (Vec<f64>, Vec<Complex>) {
+        let e = s.places.len();
+        let mut db = Vec::with_capacity(self.n());
+        let mut dry = Vec::with_capacity(self.n());
+        for i in 0..self.n() {
+            let w = self.turns[i];
+            let mut d = Complex { re: 0.0, im: 0.0 };
+            for k in 0..e {
+                let (sn, cs) = (w * s.places[k] as f64).sin_cos();
+                d.re += s.x[k] * cs;
+                d.im -= s.x[k] * sn;
+            }
+            for j in 0..4 {
+                d.re += s.x[e + j] * self.rings[j][i].re;
+                d.im += s.x[e + j] * self.rings[j][i].im;
+            }
+            let h = cmul(d, self.filter[i]);
+            let p = (h.re * h.re + h.im * h.im).max(1e-30);
+            db.push(0.5 * DB * p.ln() + s.x[e + 4]);
+            dry.push(d);
+        }
+        (db, dry)
+    }
+
+    fn smooth(&self, v: &[f64]) -> Vec<f64> {
+        self.window.iter().map(|&(a, b)| v[a..=b].iter().sum::<f64>() / (b - a + 1) as f64).collect()
+    }
+
+    /// Residuals (point by point, then smoothed), already weighted.
+    fn residuals(&self, db: &[f64]) -> Vec<f64> {
+        let raw: Vec<f64> = db.iter().zip(&self.target).map(|(m, t)| m - t).collect();
+        let sm = self.smooth(&raw);
+        let ws = self.smooth_weight.sqrt();
+        raw.iter().zip(&self.weight).map(|(r, w)| r * w.sqrt())
+            .chain(sm.iter().zip(&self.weight).map(|(r, w)| r * w.sqrt() * ws))
+            .collect()
+    }
+
+    /// Levenberg-Marquardt on the levels, places and offset fixed. (Moving the offset too would let
+    /// every level shrink or grow together for nothing, and the limits would then cut them.)
+    fn solve_levels(&self, s: &mut State, steps: usize) -> f64 {
+        let e = s.places.len();
+        let m = e + 4;
+        let n = self.n();
+        let mut mu = 1e-3;
+        let (mut db, mut dry) = self.model(s);
+        let mut res = self.residuals(&db);
+        let mut err = loss(&res);
+        for _ in 0..steps {
+            // Jacobian of dB at each point.
+            let mut jac = vec![vec![0.0; m]; n];
+            for i in 0..n {
+                let w = self.turns[i];
+                let d = dry[i];
+                let size = (d.re * d.re + d.im * d.im).max(1e-30);
+                for k in 0..e {
+                    let (sn, cs) = (w * s.places[k] as f64).sin_cos();
+                    // Re(conj(D) * basis) / |D|^2, basis = cs - j sn
+                    jac[i][k] = DB * (d.re * cs - d.im * sn) / size;
+                }
+                for j in 0..4 {
+                    let b = self.rings[j][i];
+                    jac[i][e + j] = DB * (d.re * b.re + d.im * b.im) / size;
+                }
+            }
+            // Weighted rows: raw part then smoothed part.
+            let ws = self.smooth_weight.sqrt();
+            let mut rows: Vec<Vec<f64>> = Vec::with_capacity(2 * n);
+            for i in 0..n {
+                rows.push(jac[i].iter().map(|v| v * self.weight[i].sqrt()).collect());
+            }
+            for (i, &(a, b)) in self.window.iter().enumerate() {
+                let cnt = (b - a + 1) as f64;
+                let mut row = vec![0.0; m];
+                for r in &jac[a..=b] {
+                    for c in 0..m {
+                        row[c] += r[c] / cnt;
+                    }
+                }
+                rows.push(row.iter().map(|v| v * self.weight[i].sqrt() * ws).collect());
+            }
+            let mut jtj = vec![vec![0.0; m]; m];
+            let mut jtr = vec![0.0; m];
+            for (row, r) in rows.iter().zip(&res) {
+                // Reweighted so that each step heads for the smaller `loss`, not for squares.
+                let k = if r.abs() <= ROBUST { 1.0 } else { ROBUST / r.abs() };
+                for a in 0..m {
+                    if row[a] == 0.0 {
+                        continue;
+                    }
+                    jtr[a] += k * row[a] * r;
+                    for b in a..m {
+                        jtj[a][b] += k * row[a] * row[b];
+                    }
+                }
+            }
+            for a in 0..m {
+                for b in 0..a {
+                    jtj[a][b] = jtj[b][a];
+                }
+            }
+            let mut improved = false;
+            for _ in 0..8 {
+                let mut a = jtj.clone();
+                for (i, row) in a.iter_mut().enumerate() {
+                    row[i] += mu * (jtj[i][i] + 1e-9);
+                }
+                let Some(delta) = gauss(a, jtr.iter().map(|v| -v).collect()) else { break };
+                let mut trial = State { places: s.places.clone(), x: s.x.clone() };
+                for (v, d) in trial.x.iter_mut().zip(&delta) {
+                    *v += d;
+                }
+                clamp(&mut trial);
+                let (tdb, tdry) = self.model(&trial);
+                let tres = self.residuals(&tdb);
+                let terr = loss(&tres);
+                if terr < err {
+                    *s = trial;
+                    db = tdb;
+                    dry = tdry;
+                    res = tres;
+                    err = terr;
+                    mu = (mu * 0.3).max(1e-7);
+                    improved = true;
+                    break;
+                }
+                mu *= 10.0;
+            }
+            if !improved {
+                break;
+            }
+        }
+        let _ = db;
+        err
+    }
+}
+
+/// Differences up to this many dB count as their square, bigger ones only in proportion, so that a
+/// few deep notches or the steep fall above the cabinet's top don't pull the rest away.
+const ROBUST: f64 = 1.0;
+
+/// How far off a fit is: the sum of the differences counted as `ROBUST` says (Huber).
+fn loss(res: &[f64]) -> f64 {
+    res.iter().map(|r| if r.abs() <= ROBUST { 0.5 * r * r } else { ROBUST * (r.abs() - 0.5 * ROBUST) }).sum()
+}
+
+/// The same limits the closer ways keep to (the unit's own cabinets go further: echoes up to 2.03,
+/// resonance levels up to 1.78).
+fn clamp(s: &mut State) {
+    let e = s.places.len();
+    for v in &mut s.x[..e] {
+        *v = v.clamp(-1.3, 1.3);
+    }
+    let top = gain(7);
+    for v in &mut s.x[e..e + 4] {
+        *v = v.clamp(-top, top);
+    }
+}
+
+fn gauss(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>> {
+    let n = b.len();
+    for c in 0..n {
+        let p = (c..n).max_by(|&i, &j| a[i][c].abs().total_cmp(&a[j][c].abs()))?;
+        if a[p][c].abs() < 1e-18 {
+            return None;
+        }
+        a.swap(c, p);
+        b.swap(c, p);
+        for r in c + 1..n {
+            let f = a[r][c] / a[c][c];
+            if f != 0.0 {
+                for k in c..n {
+                    a[r][k] -= f * a[c][k];
+                }
+                b[r] -= f * b[c];
+            }
+        }
+    }
+    let mut x = vec![0.0; n];
+    for r in (0..n).rev() {
+        let s: f64 = (r + 1..n).map(|k| a[r][k] * x[k]).sum();
+        x[r] = (b[r] - s) / a[r][r];
+    }
+    Some(x)
+}
+
+/// How wide around each point the recording is heard, in octaves, and in how many pitches.
+const SPREAD: f64 = 1.0 / 24.0;
+const AROUND: usize = 9;
+/// The check at the end: pitches from 60 Hz to 10 kHz.
+const CHECKED: usize = 1500;
+
+/// The recording's power at `f` Hz.
+fn power_at(x: &[f64], rate: f64, f: f64) -> f64 {
+    let w = 2.0 * PI * f / rate;
+    let (mut re, mut im) = (0.0, 0.0);
+    for (n, s) in x.iter().enumerate() {
+        let (sn, cs) = (w * n as f64).sin_cos();
+        re += s * cs;
+        im -= s * sn;
+    }
+    re * re + im * im
+}
+
+/// Mean difference in dB, 60 Hz-10 kHz, between what `sent` plays and the recording, once their
+/// overall levels are matched.
+fn apart(sent: &[f32], x: &[f64], rate: f64) -> f64 {
+    let pitches: Vec<f64> = (0..CHECKED).map(|i| 60.0 * (10000.0f64 / 60.0).powf(i as f64 / (CHECKED - 1) as f64)).collect();
+    let played = played_db(sent, &pitches);
+    let heard: Vec<f64> = pitches.iter().map(|&f| 0.5 * DB * power_at(x, rate, f).max(1e-30).ln()).collect();
+    let off = played.iter().zip(&heard).map(|(a, b)| b - a).sum::<f64>() / CHECKED as f64;
+    played.iter().zip(&heard).map(|(a, b)| (a + off - b).abs()).sum::<f64>() / CHECKED as f64
+}
+
+/// What the unit plays with `sent` at each pitch (Hz), in dB.
+fn played_db(sent: &[f32], pitches: &[f64]) -> Vec<f64> {
+    let v: Vec<f64> = sent.iter().map(|x| *x as f64).collect();
+    let filters: Vec<Biquad> = (0..7).map(|i| Biquad { b: [v[i * 5], v[i * 5 + 1], v[i * 5 + 2]], a: [v[i * 5 + 3], v[i * 5 + 4]] }).collect();
+    let rings: Vec<(Biquad, f64)> = (0..4)
+        .map(|i| {
+            let c = &v[35 + i * 5..40 + i * 5];
+            let (b, a) = Ring { scale: c[0], drive: c[1], hold: c[2], leak: c[3], ..Ring::default() }.as_filter();
+            (Biquad { b, a }, c[4])
+        })
+        .collect();
+    let heard = (v.len() - 55) / 2;
+    let (levels, places) = (&v[55..55 + heard], &v[55 + heard..]);
+    pitches
+        .iter()
+        .map(|f| {
+            let w = 2.0 * PI * f / RATE;
+            let mut dry = Complex { re: 0.0, im: 0.0 };
+            for (l, t) in levels.iter().zip(places) {
+                let (sn, cs) = (w * (t * 16384.0).round()).sin_cos();
+                dry.re += l * cs;
+                dry.im -= l * sn;
+            }
+            for (r, l) in &rings {
+                let h = resp(r, w);
+                dry.re += l * h.re;
+                dry.im += l * h.im;
+            }
+            let out = filters.iter().fold(dry, |acc, b| cmul(acc, resp(b, w)));
+            0.5 * DB * (out.re * out.re + out.im * out.im).max(1e-30).ln()
+        })
+        .collect()
+}
+
+/// The level in dB at 200-300 Hz of `s` as it would be sent (without the free offset).
+fn low_level(p: &Problem, s: &State) -> f64 {
+    let e = s.places.len();
+    let mut plain = State { places: s.places.clone(), x: s.x.clone() };
+    plain.x[e + 4] = 0.0;
+    let (db, _) = p.model(&plain);
+    let low: Vec<f64> = p.turns.iter().zip(&db).filter(|(w, _)| (200.0..=300.0).contains(&(**w * RATE / (2.0 * PI)))).map(|(_, d)| *d).collect();
+    low.iter().sum::<f64>() / low.len().max(1) as f64
+}
+
+/// Starts from `sent` (the experimental way's 119 numbers) and the recording `x` at `rate`, and
+/// returns new 119 numbers.
+pub(super) fn tune(job: &Job, sent: &[f32], x: &[f64], rate: f64) -> Result<Vec<f32>, Refused> {
+    if sent.len() < 57 || (sent.len() - 55) % 2 != 0 {
+        return Err(Refused::Unsupported);
+    }
+    let v: Vec<f64> = sent.iter().map(|x| *x as f64).collect();
+    let biquads: Vec<Biquad> = (0..7).map(|i| Biquad { b: [v[i * 5], v[i * 5 + 1], v[i * 5 + 2]], a: [v[i * 5 + 3], v[i * 5 + 4]] }).collect();
+    let ring_filters: Vec<Biquad> = (0..4)
+        .map(|i| {
+            let c = &v[35 + i * 5..40 + i * 5];
+            let (b, a) = Ring { scale: c[0], drive: c[1], hold: c[2], leak: c[3], ..Ring::default() }.as_filter();
+            Biquad { b, a }
+        })
+        .collect();
+    let ring_levels: Vec<f64> = (0..4).map(|i| v[39 + i * 5]).collect();
+    // Echoes the experimental way left silent aren't sent, so there are as many as it found.
+    let heard = (v.len() - 55) / 2;
+    let places: Vec<usize> = v[55 + heard..].iter().map(|t| (t * 16384.0).round().max(0.0) as usize).collect();
+    let levels: Vec<f64> = v[55..55 + heard].to_vec();
+
+    let freqs: Vec<f64> = (0..POINTS).map(|i| LOW * (HIGH / LOW).powf(i as f64 / (POINTS - 1) as f64)).collect();
+    let turns: Vec<f64> = freqs.iter().map(|f| 2.0 * PI * f / RATE).collect();
+    // Each point is the recording's power around it (SPREAD of an octave), so that the fit
+    // doesn't follow the finest ripples of a long recording between the points.
+    let target: Vec<f64> = freqs
+        .iter()
+        .map(|f| {
+            let around = |k: usize| f * 2f64.powf(SPREAD * (k as f64 / (AROUND - 1) as f64 - 0.5));
+            let power: f64 = (0..AROUND).map(|k| power_at(x, rate, around(k))).sum();
+            0.5 * DB * (power / AROUND as f64).max(1e-30).ln()
+        })
+        .collect();
+    let weight: Vec<f64> = freqs.iter().map(|&f| if (60.0..=10000.0).contains(&f) { 1.0 } else { 0.3 }).collect();
+    let edge = 2f64.powf(THIRD / 2.0); // a third of an octave around each pitch
+    let window: Vec<(usize, usize)> = freqs
+        .iter()
+        .map(|f| (freqs.partition_point(|g| *g < f / edge), freqs.partition_point(|g| *g <= f * edge) - 1))
+        .collect();
+    let p = Problem {
+        filter: turns.iter().map(|&w| biquads.iter().fold(Complex { re: 1.0, im: 0.0 }, |acc, b| cmul(acc, resp(b, w)))).collect(),
+        rings: ring_filters.iter().map(|b| turns.iter().map(|&w| resp(b, w)).collect()).collect(),
+        turns,
+        target,
+        weight,
+        window,
+        smooth_weight: 1.0,
+    };
+    let stop = || if job.cancelled.load(Relaxed) { Err(Refused::Cancelled) } else { Ok(()) };
+
+    let mut s = State { places, x: levels.into_iter().chain(ring_levels).chain([0.0]).collect() };
+    let level = low_level(&p, &s);
+    // The recording's own level is not the unit's: start from the offset that matches best.
+    {
+        let (db, _) = p.model(&s);
+        let (mut a, mut c) = (0.0, 0.0);
+        for ((m, t), w) in db.iter().zip(&p.target).zip(&p.weight) {
+            a += w * (t - m);
+            c += w;
+        }
+        let e = s.places.len();
+        s.x[e + 4] = a / c;
+    }
+    let mut err = p.solve_levels(&mut s, 40);
+
+    // Echo places: try the samples nearby.
+    for _ in 0..3 {
+        let mut moved = false;
+        for k in 0..s.places.len() {
+            stop()?;
+            let now = s.places[k];
+            let mut best: Option<(f64, State)> = None;
+            for step in [-6i64, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6] {
+                let place = now as i64 + step;
+                if place < 0 || place >= ECHO_SPAN as i64 || s.places.contains(&(place as usize)) {
+                    continue;
+                }
+                let mut t = State { places: s.places.clone(), x: s.x.clone() };
+                t.places[k] = place as usize;
+                let e = p.solve_levels(&mut t, 4);
+                if e < best.as_ref().map_or(err, |b| b.0) {
+                    best = Some((e, t));
+                }
+            }
+            if let Some((e, t)) = best {
+                if e < err * 0.9999 {
+                    (s, err, moved) = (t, e, true);
+                }
+            }
+        }
+        err = p.solve_levels(&mut s, 30);
+        if !moved {
+            break;
+        }
+    }
+
+    // Back to the experimental way's level, then to the unit's layout.
+    let e = s.places.len();
+    let scale = 10f64.powf((level - low_level(&p, &s)) / 20.0);
+    s.x[..e + 4].iter_mut().for_each(|v| *v *= scale);
+    clamp(&mut s);
+    let mut out: Vec<f32> = sent[..55].to_vec();
+    for j in 0..4 {
+        out[39 + j * 5] = s.x[e + j] as f32;
+    }
+    let mut echoes: Vec<(usize, f64)> = s.places.iter().copied().zip(s.x[..e].iter().copied()).collect();
+    echoes.sort_by_key(|(p, _)| *p);
+    out.extend(echoes.iter().map(|(_, l)| *l as f32));
+    out.extend(echoes.iter().map(|(p, _)| (*p as f64 / 16384.0) as f32));
+    // Never further from the recording than where it started, measured another way than the
+    // search's own (as the closer search keeps the original's result when it finds nothing better).
+    if apart(&out, x, rate) >= apart(sent, x, rate) {
+        return Ok(sent.to_vec());
+    }
+    Ok(out)
+}

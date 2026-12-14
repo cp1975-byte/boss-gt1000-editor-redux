@@ -114,8 +114,11 @@ The GT-1000 doesn't keep the IR: it keeps an imitation made of filters, resonanc
 choose a `.wav`, there are four ways to make it:
 
 - **Like the original**: the same result as the Windows program.
-- **Closer**: searches for longer for the imitation most like the IR.
-- **Experimental**: a little closer still, and slower. Of the seven filters the GT-1000 plays, the
+- **Closer**: the closest, and the slowest. It goes on from *Experimental*: each echo moves to the sample
+  that fits best (the unit's own cabinets also put echoes on any sample) and the levels are tuned again,
+  without letting a few deep notches pull the rest away. When that isn't closer, it sends what
+  *Experimental* found. The same precautions as *Experimental* apply.
+- **Experimental**: closer than the original, a little less than *Closer*. Of the seven filters the GT-1000 plays, the
   original always leaves three empty for your IRs. Most of the unit's own cabinets use them (747 of 913 in
   its firmware 4.02), and this way uses them too. The firmware loads both the same way; it hasn't been
   measured on a unit, so turn the volume down first, and load it into a slot you don't need.
@@ -130,7 +133,18 @@ does, so RAW and MPT versions of an IR give the same sound, and the last two of 
 they recognise the same IR. On its own, an IR with that silence only sounds later, not different.
 
 To keep it, *Keep the silence* starts the echoes later and leaves out the four resonances, which always
-start at the beginning. With three real IRs it came about as close to them as *Closer*.
+start at the beginning. With three real IRs it came about as close to them as *Closer* did in 0.4.0.
+
+### IR compare (a separate program)
+
+`ir-compare` shows, for one `.wav`, what the GT-1000 would play with each of the four conversions next to
+the IR itself, how far apart they are, and, given the firmware `.zip` from the BOSS site, how loud the result
+is next to the unit's own 740 cabinets. It uses this program's conversion and reads the cabinets from your
+firmware file each time; none of them is in the code. It isn't part of the editor:
+
+    cargo run --release --features compare --bin ir-compare -- <ir.wav>
+
+`--report <ir.wav>...` prints the same comparison as text, without a window.
 
 Details are in [MECHANICS.md](MECHANICS.md).
 

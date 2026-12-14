@@ -120,8 +120,12 @@ La GT-1000 ne garde pas l'IR : elle garde une imitation faite de filtres, de ré
 vous choisissez un `.wav`, il y a quatre façons de la faire :
 
 - **Like the original** (comme l'original) : le même résultat que le programme Windows.
-- **Closer** (plus fidèle) : cherche plus longtemps l'imitation la plus proche de l'IR.
-- **Experimental** (expérimentale) : encore un peu plus fidèle, et plus lente. Sur les sept filtres que joue
+- **Closer** (plus fidèle) : la plus fidèle, et la plus lente. Elle repart d'*Experimental* : chaque écho passe
+  à l'échantillon où il va le mieux (les baffles de la GT-1000 elle-même mettent aussi des échos sur n'importe
+  quel échantillon) et les niveaux sont réglés à nouveau, sans laisser quelques creux profonds gâcher le reste.
+  Quand ce n'est pas plus fidèle, elle envoie ce qu'*Experimental* a trouvé. Les mêmes précautions
+  qu'*Experimental* s'appliquent.
+- **Experimental** (expérimentale) : plus fidèle que l'original, un peu moins que *Closer*. Sur les sept filtres que joue
   la GT-1000, l'original en laisse toujours trois vides pour vos IR. La plupart des baffles de la GT-1000
   elle-même les utilisent (747 sur 913 dans le firmware 4.02), et cette façon aussi. Le firmware charge les
   deux de la même façon ; cela n'a pas encore été mesuré sur un pédalier, donc baissez d'abord le volume et
@@ -138,7 +142,18 @@ réutilisent le résultat quand elles reconnaissent le même IR. Seul, un IR ave
 pas autrement.
 
 Pour le garder, *Keep the silence* commence les échos plus tard et laisse de côté les quatre résonances, qui
-commencent toujours au début. Avec trois IR réels, elle est restée à peu près aussi fidèle que *Closer*.
+commencent toujours au début. Avec trois IR réels, elle est restée à peu près aussi fidèle que *Closer* en 0.4.0.
+
+### IR compare (programme à part)
+
+`ir-compare` montre, pour un `.wav`, ce que la GT-1000 jouerait avec chacune des quatre conversions à côté de
+l'IR lui-même, leur écart, et, avec le `.zip` du firmware du site BOSS, le volume du résultat à côté des 740
+baffles de la GT-1000 elle-même. Il utilise la conversion de ce programme et lit les baffles dans votre fichier
+de firmware à chaque fois ; aucun n'est dans le code. Il ne fait pas partie de l'éditeur (il est en anglais) :
+
+    cargo run --release --features compare --bin ir-compare -- <ir.wav>
+
+`--report <ir.wav>...` écrit la même comparaison en texte, sans fenêtre.
 
 Les détails sont dans [MECHANICS.md](MECHANICS.md) (en anglais).
 

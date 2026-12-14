@@ -119,8 +119,11 @@ A GT-1000 não guarda o IR: guarda uma imitação feita com filtros, ressonânci
 `.wav` há quatro maneiras de a fazer:
 
 - **Like the original** (como o original): o mesmo resultado que o programa do Windows.
-- **Closer** (mais fiel): procura durante mais tempo a imitação mais parecida com o IR.
-- **Experimental**: um pouco mais fiel ainda, e mais lenta. Dos sete filtros que a GT-1000 toca, o
+- **Closer** (mais fiel): a mais fiel, e a mais lenta. Continua a partir da *Experimental*: cada eco passa
+  para a amostra onde encaixa melhor (as colunas da própria pedaleira também põem ecos em qualquer amostra) e
+  os níveis são afinados outra vez, sem deixar que alguns buracos fundos estraguem o resto. Quando isso não
+  fica mais fiel, envia o que a *Experimental* encontrou. Os mesmos cuidados da *Experimental* se aplicam.
+- **Experimental**: mais fiel que o original, um pouco menos que a *Closer*. Dos sete filtros que a GT-1000 toca, o
   original deixa sempre três vazios nos seus IRs. A maioria das colunas da própria pedaleira usa-os (747 de
   913 no firmware 4.02), e esta maneira também. O firmware carrega ambos da mesma forma; ainda não foi
   medido numa pedaleira, por isso baixe primeiro o volume e carregue-a num espaço de que não precise.
@@ -135,7 +138,18 @@ versões RAW e MPT de um IR dão o mesmo som, e as duas últimas dessas reutiliz
 reconhecem o mesmo IR. Sozinho, um IR com esse silêncio só soa mais tarde, não diferente.
 
 Para o manter, a *Keep the silence* começa os ecos mais tarde e deixa de fora as quatro ressonâncias, que
-começam sempre no início. Com três IRs reais ficou mais ou menos tão fiel como a *Closer*.
+começam sempre no início. Com três IRs reais ficou mais ou menos tão fiel como a *Closer* da 0.4.0.
+
+### IR compare (programa à parte)
+
+O `ir-compare` mostra, para um `.wav`, o que a GT-1000 tocaria com cada uma das quatro conversões ao lado do
+próprio IR, quanto se afastam, e, com o `.zip` do firmware do site da BOSS, quão alto fica o resultado ao lado
+das 740 colunas da própria pedaleira. Usa a conversão deste programa e lê as colunas do seu ficheiro de
+firmware de cada vez; nenhuma está no código. Não faz parte do editor (está em inglês):
+
+    cargo run --release --features compare --bin ir-compare -- <ir.wav>
+
+`--report <ir.wav>...` escreve a mesma comparação em texto, sem janela.
 
 Os pormenores estão em [MECHANICS.md](MECHANICS.md) (em inglês).
 
