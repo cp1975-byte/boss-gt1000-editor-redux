@@ -154,10 +154,13 @@ pub enum Way {
     /// The experimental way's result, then every echo moved to the sample that fits best and the
     /// levels tuned again (`tune`): the closest, and the slowest.
     Closer,
-    /// Goes on past the original's search, and also uses filters the original leaves empty.
+    /// Not offered after 0.5.0: the search the closer way starts from (it goes on past the
+    /// original's search and also uses filters the original leaves empty).
     Experimental,
     /// Experimental, keeping the silence at the start of a RAW recording.
     KeepSilence,
+    /// The closer way of 0.4.0 and before: the closer search alone, inside what the original sends.
+    EarlyCloser,
 }
 
 #[derive(Default)]
@@ -193,6 +196,7 @@ impl Job {
                 // The closer way tunes for a few seconds more after the experimental search.
                 Way::Closer => (now + 4 * polished) / 5 * 9 / 10,
                 Way::Experimental | Way::KeepSilence => (now + 4 * polished) / 5,
+                Way::EarlyCloser => (now + polished) / 2,
             }
             .min(99);
         }
@@ -789,6 +793,11 @@ fn convert(job: &Job, input: &Path) -> Result<Vec<u8>, Refused> {
             known::keep(file, way, &levels, sent);
         }
     };
+    if way == Way::EarlyCloser {
+        let sent = layout(&closer::improve(job, &goal, fit(job, &goal, bright)?, ECHO_SPAN, true)?);
+        keep(Way::EarlyCloser, &sent);
+        return Ok(bytes(sent));
+    }
     // The closer way starts from the experimental way's result, found again only if needed.
     let experimental = match remembered(Way::Experimental) {
         Some(sent) => sent,
@@ -1118,7 +1127,7 @@ mod tests {
         let (goal, bright) = target(&x);
         let plain = layout(&fit(&Job::default(), &goal, bright).unwrap());
         let before = decibels_apart(&played(&plain, 16384), &goal);
-        for way in [Way::Closer, Way::Experimental] {
+        for way in [Way::EarlyCloser, Way::Closer, Way::Experimental] {
             let job = Job { way, ..Job::default() };
             let sent = layout(&closer::improve(&job, &goal, fit(&job, &goal, bright).unwrap(), ECHO_SPAN, true).unwrap());
             assert_eq!(sent.len(), 119);
@@ -1128,8 +1137,8 @@ mod tests {
             let after = decibels_apart(&played(&sent, 16384), &goal);
             println!("{way:?}: {before:.2} dB, then {after:.2} dB");
             assert!(after < 0.6 * before, "{way:?}: {before} dB, then {after} dB");
-            // The closer ways touch the filters the original leaves empty...
-            assert!(sent[..15] != plain[..15]);
+            // Only the early closer way leaves the filters the original leaves empty...
+            assert_eq!(sent[..15] == plain[..15], way == Way::EarlyCloser);
             // ...and a unit that skips them plays no pitch much louder than meant.
             let mut skipped = sent.clone();
             skipped[..15].copy_from_slice(&plain[..15]);

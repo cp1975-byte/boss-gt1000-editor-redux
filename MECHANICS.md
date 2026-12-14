@@ -235,7 +235,9 @@ the same and the other is about 7e-8 apart.
 ### The closer search (own choice)
 
 This is the search both closer ways start with (up to 0.4.0 it was the whole *Closer* way; from 0.5.0
-*Closer* goes on from *Experimental*, see "The closer conversion, tuned" below). The original has nothing like this. After a .wav is chosen the person picks this or the original's
+*Closer* goes on from *Experimental*, see "The closer conversion, tuned" below; from 0.5.1 the button
+*Closer 0.4* takes *Experimental*'s place and does what *Closer* did up to 0.4.0: this search alone, once,
+inside the original's filters). The original has nothing like this. After a .wav is chosen the person picks this or the original's
 way. It starts from the original's result and looks for better settings of the same parts, so what
 is sent keeps the original's form: settings inside the ranges above, resonance levels up to 7 dB,
 32 echoes at multiples of 7 below 999. The unit's response to these numbers hasn't been measured.
@@ -317,6 +319,13 @@ to 96 kHz, so any rate is taken. One cabinet as its maker sells it at 44.1, 48 a
 57-1): like the original 1.68 / 1.64 / 1.61 dB, *Experimental* 1.02 / 0.88 / 0.87 dB, *Closer* the same as
 *Experimental* at each. The Mesa recording resampled here from 48 to 44.1 and 96 kHz: *Experimental* 0.96 /
 0.95 / 0.96 dB, *Closer* 0.72 / 0.69 / 0.83 dB. So 48 kHz or more is a little safer than 44.1 kHz.
+
+Speed (0.5.1): the search adds up, pitch by pitch, what every echo place has in common with the first one, the
+four resonances and the recording, all places together, keeps the growing factor in one block, and does not
+work out again settings it already tried (about a fifth of the tries in a search). Every sum still adds the
+same numbers in the same order, so the result is the same to the last bit: same 119 numbers for all four ways
+with five recordings (Mesa, ML-RX-DJENT, OH 412, YA BGNR, YA 41). *Closer* went from 22-24 to 11-13 seconds on
+a 20-thread computer that was busy with other programs; *Closer 0.4* takes 2-4 seconds.
 
 **Not heard on a unit.**
 

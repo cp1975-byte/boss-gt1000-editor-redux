@@ -37,6 +37,8 @@ struct Problem {
     /// For each point, the points within a third of an octave around it.
     window: Vec<(usize, usize)>,
     smooth_weight: f64,
+    /// sin and cos of each point's turn times each echo place, worked out once: `wave[place][point]`.
+    wave: Vec<Vec<(f64, f64)>>,
 }
 
 struct State {
@@ -68,10 +70,9 @@ impl Problem {
         let mut db = Vec::with_capacity(self.n());
         let mut dry = Vec::with_capacity(self.n());
         for i in 0..self.n() {
-            let w = self.turns[i];
             let mut d = Complex { re: 0.0, im: 0.0 };
             for k in 0..e {
-                let (sn, cs) = (w * s.places[k] as f64).sin_cos();
+                let (sn, cs) = self.wave[s.places[k]][i];
                 d.re += s.x[k] * cs;
                 d.im -= s.x[k] * sn;
             }
@@ -115,11 +116,10 @@ impl Problem {
             // Jacobian of dB at each point.
             let mut jac = vec![vec![0.0; m]; n];
             for i in 0..n {
-                let w = self.turns[i];
                 let d = dry[i];
                 let size = (d.re * d.re + d.im * d.im).max(1e-30);
                 for k in 0..e {
-                    let (sn, cs) = (w * s.places[k] as f64).sin_cos();
+                    let (sn, cs) = self.wave[s.places[k]][i];
                     // Re(conj(D) * basis) / |D|^2, basis = cs - j sn
                     jac[i][k] = DB * (d.re * cs - d.im * sn) / size;
                 }
@@ -368,7 +368,9 @@ pub(super) fn tune(job: &Job, sent: &[f32], x: &[f64], rate: f64) -> Result<Vec<
         weight,
         window,
         smooth_weight: 1.0,
+        wave: Vec::new(),
     };
+    let p = Problem { wave: (0..ECHO_SPAN).map(|n| p.turns.iter().map(|w| (w * n as f64).sin_cos()).collect()).collect(), ..p };
     let stop = || if job.cancelled.load(Relaxed) { Err(Refused::Cancelled) } else { Ok(()) };
 
     let mut s = State { places, x: levels.into_iter().chain(ring_levels).chain([0.0]).collect() };
@@ -391,16 +393,28 @@ pub(super) fn tune(job: &Job, sent: &[f32], x: &[f64], rate: f64) -> Result<Vec<
         let mut moved = false;
         for k in 0..s.places.len() {
             stop()?;
-            let now = s.places[k];
+            let now = s.places[k] as i64;
+            let places: Vec<usize> = (-6..=6)
+                .map(|step| now + step)
+                .filter(|&place| place >= 0 && place < ECHO_SPAN as i64 && !s.places.contains(&(place as usize)))
+                .map(|place| place as usize)
+                .collect();
+            // Every place is tried at once, on its own processor; the first best one wins, as it
+            // would one after another.
+            let tried: Vec<(f64, State)> = std::thread::scope(|scope| {
+                let runs: Vec<_> = places
+                    .iter()
+                    .map(|&place| {
+                        let mut t = State { places: s.places.clone(), x: s.x.clone() };
+                        t.places[k] = place;
+                        let p = &p;
+                        scope.spawn(move || (p.solve_levels(&mut t, 4), t))
+                    })
+                    .collect();
+                runs.into_iter().map(|r| r.join().expect("a try stopped")).collect()
+            });
             let mut best: Option<(f64, State)> = None;
-            for step in [-6i64, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6] {
-                let place = now as i64 + step;
-                if place < 0 || place >= ECHO_SPAN as i64 || s.places.contains(&(place as usize)) {
-                    continue;
-                }
-                let mut t = State { places: s.places.clone(), x: s.x.clone() };
-                t.places[k] = place as usize;
-                let e = p.solve_levels(&mut t, 4);
+            for (e, t) in tried {
                 if e < best.as_ref().map_or(err, |b| b.0) {
                     best = Some((e, t));
                 }

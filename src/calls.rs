@@ -18,17 +18,16 @@ pub const HOST_MARK: &str = "roland.quattro(Win)";
 /// What the person is told before choosing how a recording is converted.
 pub const WAYS: &str = "The GT-1000 doesn't keep the IR: it keeps an imitation of it.\n\n\
     \u{2022} Like the original: the same result as the Windows program.\n\
-    \u{2022} Closer: the closest, and the slowest. It goes on from Experimental: each echo moves to\n\
-    the sample that fits best, as in the unit's own cabinets, and the levels are tuned again. When\n\
-    that isn't closer, it sends what Experimental found. Turn the volume down first.";
-pub const EXPERIMENTAL: &str = "\u{2022} Experimental: closer than the original, a little less than Closer. Of the seven filters\n\
-    the GT-1000 plays, the Windows program always leaves three empty for your IRs. Most of the unit's\n\
-    own cabinets use them (747 of 913 in its firmware), and this way (and Closer) uses them too.\n\
-    Turn the volume down first, and load it into a slot you don't need.";
-pub const SILENCE: &str = "\u{2022} Keep the silence: like Experimental, but a RAW IR keeps the silence at its start\n\
-    (the time the sound took to reach the microphone), so IRs from one session line up as their\n\
+    \u{2022} Closer: the closest, and the slowest. It searches past the original, also with the three\n\
+    filters the Windows program leaves empty (most of the unit's own cabinets use them: 747 of 913),\n\
+    then moves each echo to the sample that fits best, as in the unit's own cabinets, and tunes the\n\
+    levels again. Turn the volume down first.";
+pub const EARLY: &str = "\u{2022} Closer 0.4: the Closer of the first versions (up to 0.4.0). It searches past the original\n\
+    but keeps to what the Windows program sends: closer than the original, less than Closer, and quicker.";
+pub const SILENCE: &str = "\u{2022} Keep the silence: like Closer before its last step, but a RAW IR keeps the silence at its\n\
+    start (the time the sound took to reach the microphone), so IRs from one session line up as their\n\
     microphones did. It leaves out the four resonances, which can't start late, so it may sound a\n\
-    little less like the IR. An IR without that silence (MPT) is converted as Experimental.";
+    little less like the IR. Turn the volume down first.";
 pub const SHOP: &str = "bosstoneexchange.com";
 /// The block library's button and window, and its ready-made blocks, added to the interface.
 pub const BLOCK_LIBRARY: &str = concat!(include_str!("ready_blocks.js"), include_str!("blocks.js"));

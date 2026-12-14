@@ -1,5 +1,22 @@
 # News
 
+## 0.5.1
+
+**English**
+
+- **Closer 0.4** takes the place of *Experimental*: the *Closer* of the first versions (up to 0.4.0), which
+  searches inside the original's filters. *Closer* still starts from the same search *Experimental* did.
+- Conversion is about twice as fast for *Closer* and *Keep the silence*, with the same result to the last bit
+  (checked on five IRs): the search adds up all echo places together and doesn't redo settings already tried.
+
+**Português**
+
+- A **Closer 0.4** fica no lugar da *Experimental*: a *Closer* das primeiras versões (até à 0.4.0), que procura
+  dentro dos filtros do original. A *Closer* continua a partir da mesma procura que a *Experimental* fazia.
+- A conversão fica cerca de duas vezes mais rápida na *Closer* e na *Keep the silence*, com o mesmo resultado
+  até ao último algarismo (verificado com cinco IRs): a procura soma todos os lugares de eco de uma vez e não
+  repete ajustes já experimentados.
+
 ## 0.5.0
 
 **English**

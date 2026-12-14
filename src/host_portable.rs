@@ -321,18 +321,18 @@ fn choose(window: &Window, calls: &Calls, live: &Live, config: &Path, task: &Tas
 }
 
 /// How to convert a recording; nothing when the person closed or cancelled a question. The
-/// system's message has room for three buttons, so the experimental ways are more questions.
+/// system's message has room for three buttons, so the other ways are more questions.
 fn ask_how_to_convert(window: &Window) -> Option<Way> {
     let closer = ask(window, WAYS, "Use the closer conversion?", ["Closer", "Like the original"])?;
     if !closer {
         return Some(Way::Original);
     }
-    let experimental = ask(window, &EXPERIMENTAL.replace('\n', " "), "Try the experimental conversion?", ["Experimental", "Closer"])?;
-    if !experimental {
-        return Some(Way::Closer);
+    let early = ask(window, &EARLY.replace('\n', " "), "Use the Closer of version 0.4?", ["Closer 0.4", "Closer"])?;
+    if early {
+        return Some(Way::EarlyCloser);
     }
-    let silence = ask(window, &SILENCE.replace('\n', " "), "Keep the silence at the start of a RAW IR?", ["Keep the silence", "Experimental"])?;
-    Some(if silence { Way::KeepSilence } else { Way::Experimental })
+    let silence = ask(window, &SILENCE.replace('\n', " "), "Keep the silence at the start of a RAW IR?", ["Keep the silence", "Closer"])?;
+    Some(if silence { Way::KeepSilence } else { Way::Closer })
 }
 
 /// Whether the person picked the first of two buttons; nothing when they cancelled.
