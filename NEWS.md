@@ -1,6 +1,6 @@
 # News
 
-## Next (not released yet)
+## 0.5.0
 
 **English**
 

@@ -1,6 +1,6 @@
 [package]
 name = "boss-gt1000-editor-redux"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 description = "Runs the GT-1000 editor you already own on Linux, Windows and macOS."
 

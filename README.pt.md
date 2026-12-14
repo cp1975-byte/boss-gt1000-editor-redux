@@ -11,17 +11,16 @@ a conversão de IR. Nada do editor original vem neste projeto.
 > Projeto independente, sem ligação à Roland nem à BOSS. Os nomes são dos seus donos. Leia os termos de
 > utilização do editor oficial antes de usar ou partilhar.
 
-## Novidades da 0.3.0
+## Novidades da 0.5.0
 
-- **Biblioteca de blocos**: guarde as definições de um só bloco (um amp, um delay, um FX...) e carregue-as em
-  qualquer patch. Veja [Biblioteca de blocos](#biblioteca-de-blocos).
-- **163 blocos prontos**, só com efeitos que a GT-1000 tem. 66 procuram o som de unidades conhecidas: o chorus
-  Dimension, o Rockman, ecos de fita, overdrives clássicos, phasers, flangers...
-- **Keep the silence**, uma nova conversão de IR que mantém o silêncio do início dos IRs RAW, para misturar
-  dois da mesma sessão. Veja [Conversão de IR](#conversão-de-ir).
+- A **Closer** passa a ser a conversão de IR mais fiel: continua a partir da *Experimental*, põe cada eco na
+  amostra onde encaixa melhor (como as colunas da própria GT-1000) e afina os níveis outra vez. Só envia isso
+  quando fica mesmo mais fiel; senão, o que a *Experimental* encontrou. Veja [Conversão de IR](#conversão-de-ir).
+- **IR compare**, um programa à parte: o seu IR ao lado do que a GT-1000 tocaria com cada conversão, e quão alto
+  fica ao lado das colunas da própria pedaleira. Veja [IR compare](#ir-compare-programa-à-parte).
 
-Os blocos prontos e a nova conversão ainda não foram ouvidos numa GT-1000: comece com o volume baixo. As
-versões anteriores estão nas [novidades](NEWS.md).
+A nova *Closer* ainda não foi ouvida numa GT-1000: comece com o volume baixo. As versões anteriores estão nas
+[novidades](NEWS.md).
 
 ## O que é preciso
 

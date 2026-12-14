@@ -11,17 +11,17 @@ boutique de sons et la conversion d'IR. Ce projet ne contient rien de l'éditeur
 > Projet indépendant, sans lien avec Roland ni BOSS. Les noms appartiennent à leurs propriétaires. Lisez les
 > conditions d'utilisation de l'éditeur officiel avant d'utiliser ou de partager ce projet.
 
-## Nouveautés de la 0.3.0
+## Nouveautés de la 0.5.0
 
-- **Bibliothèque de blocs** : enregistrez les réglages d'un seul bloc (un ampli, un delay, un FX...) et
-  chargez-les dans n'importe quel patch. Voir [Bibliothèque de blocs](#bibliothèque-de-blocs).
-- **163 blocs tout prêts**, uniquement avec des effets que la GT-1000 a. 66 visent des appareils connus : le
-  chorus Dimension, le Rockman, des échos à bande, des overdrives classiques, des phasers, des flangers...
-- **Keep the silence**, une nouvelle conversion d'IR qui garde le silence au début des IR RAW, pour en mélanger
-  deux de la même session. Voir [Conversion d'IR](#conversion-dir).
+- **Closer** devient la conversion d'IR la plus fidèle : elle repart d'*Experimental*, place chaque écho sur
+  l'échantillon où il va le mieux (comme les baffles de la GT-1000 elle-même) et règle à nouveau les niveaux.
+  Elle n'envoie cela que si c'est vraiment plus fidèle ; sinon, ce qu'*Experimental* a trouvé. Voir
+  [Conversion d'IR](#conversion-dir).
+- **IR compare**, un programme à part : votre IR à côté de ce que la GT-1000 jouerait avec chaque conversion, et
+  son volume à côté des baffles de la GT-1000 elle-même. Voir [IR compare](#ir-compare-programme-à-part).
 
-Les blocs tout prêts et la nouvelle conversion n'ont pas encore été écoutés sur une GT-1000 : commencez à bas
-volume. Les versions précédentes sont dans les [nouveautés](NEWS.md).
+La nouvelle *Closer* n'a pas encore été écoutée sur une GT-1000 : commencez avec le volume bas. Les versions
+précédentes sont dans les [nouveautés](NEWS.md).
 
 ## Ce qu'il faut
 

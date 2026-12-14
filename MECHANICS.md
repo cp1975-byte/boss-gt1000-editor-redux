@@ -234,7 +234,7 @@ the same and the other is about 7e-8 apart.
 
 ### The closer search (own choice)
 
-This is the search both closer ways start with (up to 0.4.0 it was the whole *Closer* way; since then
+This is the search both closer ways start with (up to 0.4.0 it was the whole *Closer* way; from 0.5.0
 *Closer* goes on from *Experimental*, see "The closer conversion, tuned" below). The original has nothing like this. After a .wav is chosen the person picks this or the original's
 way. It starts from the original's result and looks for better settings of the same parts, so what
 is sent keeps the original's form: settings inside the ranges above, resonance levels up to 7 dB,
@@ -276,7 +276,7 @@ on the computer it was written on.
 Letting the three peaks go from -18 to 8 dB, which the unit's own cabinets do, was tried with 12 searches each
 on three recordings (two cabinets): no clear gain (0.34 to 0.58 dB, against 0.39 to 0.63), so the limit stayed.
 
-### The closer conversion, tuned (own choice, after 0.4.0)
+### The closer conversion, tuned (own choice, from 0.5.0)
 
 *Closer* takes the 119 numbers *Experimental* sends (found again, or remembered) and changes two things in
 `src/ir/tune.rs`; the filters and the resonances' pitches stay as they are:
