@@ -232,9 +232,10 @@ known.
 One real cabinet recording (96 kHz, 24-bit, mono, 500 ms) was compared too: 118 of the 119 numbers are
 the same and the other is about 7e-8 apart.
 
-### The closer conversion (own choice)
+### The closer search (own choice)
 
-The original has nothing like this. After a .wav is chosen the person picks this or the original's
+This is the search both closer ways start with (up to 0.4.0 it was the whole *Closer* way; since then
+*Closer* goes on from *Experimental*, see "The closer conversion, tuned" below). The original has nothing like this. After a .wav is chosen the person picks this or the original's
 way. It starts from the original's result and looks for better settings of the same parts, so what
 is sent keeps the original's form: settings inside the ranges above, resonance levels up to 7 dB,
 32 echoes at multiples of 7 below 999. The unit's response to these numbers hasn't been measured.
@@ -275,6 +276,50 @@ on the computer it was written on.
 Letting the three peaks go from -18 to 8 dB, which the unit's own cabinets do, was tried with 12 searches each
 on three recordings (two cabinets): no clear gain (0.34 to 0.58 dB, against 0.39 to 0.63), so the limit stayed.
 
+### The closer conversion, tuned (own choice, after 0.4.0)
+
+*Closer* takes the 119 numbers *Experimental* sends (found again, or remembered) and changes two things in
+`src/ir/tune.rs`; the filters and the resonances' pitches stay as they are:
+
+- Echo places: every echo may move up to 6 samples either way, to any sample below 999 (not only multiples of
+  7), in up to 3 passes, keeping a move when the fit gets better. The unit's own cabinets do this too: of the
+  31042 echoes in the 972 factory records of firmware 4.02 (below), 13437 aren't on a multiple of 7, and they
+  go up to sample 1107.
+- Levels: the 32 echo levels and the 4 resonance levels are worked out again (Levenberg-Marquardt) against the
+  recording's level in dB at 400 pitches from 40 Hz to 20 kHz, evenly spread by ear, each the power averaged
+  over a 24th of an octave around it, both pitch by pitch and smoothed by thirds of an octave. Pitches from
+  60 Hz to 10 kHz count fully, the rest 0.3. Differences up to 1 dB count as their square, bigger ones only in
+  proportion (Huber), so that a few deep notches, or the steep fall above the cabinet's top, don't pull the rest
+  away. The overall level is set once at the start and not searched (otherwise every level can shrink or grow
+  together and the limits then cut them).
+- Limits as the closer search: echoes up to 1.3, resonance levels up to 7 dB. The factory records go up to 2.03
+  and 1.78.
+- The result is then scaled to *Experimental*'s level at 200-300 Hz, and sent only if it is closer to the
+  recording by a second measure: the mean difference in dB at 1500 pitches from 60 Hz to 10 kHz (overall level
+  matched). Otherwise *Experimental*'s numbers are sent.
+- Remembered results carry a version; it went from 1 to 2, so results from 0.4.0 are searched again once.
+
+Computed with `ir-compare --report` (mean / largest difference in dB from the recording, 60 Hz-10 kHz, 256
+pitches; four real cabinets, 48 kHz, 24-bit):
+
+| Recording | Samples | Like the original | Experimental | Closer |
+|---|---|---|---|---|
+| Mesa Oversized V30 1 SM58 2 | 732 | 1.37 / 19.3 | 0.95 / 10.7 | 0.69 / 7.3 |
+| OH 412 FMAN 57 | 9984 | 1.44 / 15.7 | 0.88 / 9.4 | 0.79 / 6.9 |
+| ML-RX-DJENT-30-57-B | 24000 | 1.70 / 26.2 | 0.96 / 21.5 | as Experimental |
+| YA BGNR 412 V30 57-1 | 24000 | 1.64 / 17.7 | 0.88 / 9.1 | as Experimental |
+
+It took 6 to 8 seconds more than *Experimental*. Tried and not kept: fading a long recording out after 12, 20 or
+40 ms before comparing (what the unit can play: echoes up to 10.4 ms) made no recording closer; comparing at
+1040 pitches (every 25 Hz above 1 kHz) or smoothing by an 8th or a 3rd of an octave was further off; weighting
+quiet pitches less, as the closer search does, was further off for the first recording. Every way first resamples
+to 96 kHz, so any rate is taken. One cabinet as its maker sells it at 44.1, 48 and 96 kHz (YA BGNR 412 V30
+57-1): like the original 1.68 / 1.64 / 1.61 dB, *Experimental* 1.02 / 0.88 / 0.87 dB, *Closer* the same as
+*Experimental* at each. The Mesa recording resampled here from 48 to 44.1 and 96 kHz: *Experimental* 0.96 /
+0.95 / 0.96 dB, *Closer* 0.72 / 0.69 / 0.83 dB. So 48 kHz or more is a little safer than 44.1 kHz.
+
+**Not heard on a unit.**
+
 ### What the unit does with an IR (read from its firmware)
 
 Source: the GT-1000 firmware 4.02, read without running it. No code or cabinet data from it is in this program.
@@ -290,6 +335,16 @@ Source: the GT-1000 firmware 4.02, read without running it. No code or cabinet d
 - Of 913 factory records measured (many are repeats), 747 use at least one of the three filters the original
   leaves empty for IRs, and 579 use all three.
 - With a person's IR, the filters that imitate the microphone for factory cabinets are set to do nothing.
+- Where the factory records are (found for `ir-compare`, which reads them from the person's firmware file each
+  time): in `BG709_C1A_up.bin` (inside `GT-1000_UPA_up.bin`, inside the zip), one after another, 476 bytes each,
+  at byte 0x167DBC (address 0x0C267DBC): 972 records, 740 different. Found by their 32 echo times: whole
+  samples below 1300, the first at 0, every 119 numbers. Which record is which SP TYPE, MIC TYPE or position
+  isn't known; the first 728 repeat in blocks of 26.
+- Their loudness (average power from 80 Hz to 8 kHz, every octave counting the same, worked out from the
+  numbers at 96 kHz): lowest -7.9 dB, middle +0.1 dB, highest +11.8 dB. Their level at 200-300 Hz: middle
+  0.0 dB, the same level this program and the original give an IR there. Two of the recordings above
+  (Mesa, ML-RX-DJENT) came out 2.8 to 3.8 dB under the middle cabinet, every way: as loud at 200-300 Hz,
+  less bright above.
 - Not read: the main program, which receives the IR from the computer. Its code is encrypted (no recognisable
   format, near-maximum randomness, and simple unscrambling reveals no code), so it was not opened: that needs
   the unit's key and would defeat the maker's protection. It could still check or change the numbers before
@@ -359,6 +414,16 @@ folder). A recording whose levels at the compared pitches match an earlier one's
 without a search. They match when the mean squared difference, as a proportion, is under 0.0001; pitches down
 to 40 dB under the loudest count fully. RAW and MPT of that cabinet are 0.00002 apart; a 0.25 dB change around
 one pitch is 0.00007 to 0.0001. Whichever version is converted first decides the numbers.
+
+### IR compare (a separate program, own choice)
+
+`compare/main.rs`, built only with `--features compare`. It converts one `.wav` the four ways with
+`src/ir.rs` itself (results remembered in the system's temp folder, as the editor does), and draws what the
+unit plays with each result: out = the seven filters x (the echoes + each resonance x its level), at 96 kHz.
+The recording is drawn from its first 8192 samples. Curves are moved to the same mean over 200 Hz-5 kHz before
+they are compared, so only the shape counts; differences are the mean and largest from 60 Hz to 10 kHz. The
+loudness view reads the factory records as above and compares levels without moving anything. Nothing it
+shows has been measured on a unit.
 
 ### Differences
 

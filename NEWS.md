@@ -1,5 +1,59 @@
 # News
 
+## Next (not released yet)
+
+**English**
+
+- **Closer** is now the closest conversion. It goes on from *Experimental*: each echo moves to the sample that
+  fits best, as in the unit's own cabinets (13437 of their 31042 echoes in firmware 4.02 aren't on a multiple
+  of 7), and the levels are tuned again; big differences count less, so a few deep notches don't pull the rest
+  away. If the result isn't closer, it sends what *Experimental* found. With four real IRs: 0.95 to 0.69 dB and
+  0.88 to 0.79 dB from the IR (60 Hz-10 kHz, mean), the other two unchanged. It takes a few seconds more than
+  *Experimental*. Nobody has listened to it on a GT-1000 yet: turn the volume down first.
+- Earlier results remembered by the closer ways are searched again once.
+- New separate program, **ir-compare**: the IR next to what the GT-1000 would play with each conversion, and
+  how loud that is next to the unit's own cabinets, read from the firmware file you have
+  (`cargo run --release --features compare --bin ir-compare`).
+
+**Português**
+
+- A **Closer** passa a ser a conversão mais fiel. Continua a partir da *Experimental*: cada eco passa para a
+  amostra onde encaixa melhor, como nas colunas da própria pedaleira (13437 dos seus 31042 ecos no firmware
+  4.02 não estão num múltiplo de 7), e os níveis são afinados outra vez; diferenças grandes contam menos, para
+  que alguns buracos fundos não estraguem o resto. Se o resultado não ficar mais fiel, envia o que a
+  *Experimental* encontrou. Com quatro IRs reais: de 0.95 para 0.69 dB e de 0.88 para 0.79 dB do IR (60 Hz-10
+  kHz, média), os outros dois iguais. Demora uns segundos mais que a *Experimental*. Ainda ninguém a ouviu numa
+  GT-1000: baixe primeiro o volume.
+- Os resultados que as maneiras mais fiéis tinham guardado são procurados outra vez, uma vez.
+- Novo programa à parte, **ir-compare**: o IR ao lado do que a GT-1000 tocaria com cada conversão, e quão alto
+  isso fica ao lado das colunas da própria pedaleira, lidas do ficheiro de firmware que tiver.
+
+**Español**
+
+- **Closer** pasa a ser la conversión más fiel. Sigue a partir de *Experimental*: cada eco pasa a la muestra
+  donde encaja mejor, como en los altavoces de la propia pedalera (13437 de sus 31042 ecos en el firmware 4.02
+  no están en un múltiplo de 7), y los niveles se ajustan de nuevo; las diferencias grandes cuentan menos, para
+  que unos pocos huecos profundos no estropeen el resto. Si el resultado no queda más fiel, envía lo que
+  encontró *Experimental*. Con cuatro IR reales: de 0.95 a 0.69 dB y de 0.88 a 0.79 dB del IR (60 Hz-10 kHz,
+  media), los otros dos iguales. Tarda unos segundos más que *Experimental*. Nadie la ha escuchado aún en una
+  GT-1000: baje antes el volumen.
+- Los resultados que guardaban las maneras más fieles se buscan otra vez, una vez.
+- Nuevo programa aparte, **ir-compare**: el IR junto a lo que la GT-1000 tocaría con cada conversión, y lo
+  alto que queda junto a los altavoces de la propia pedalera, leídos del archivo de firmware que tenga.
+
+**Français**
+
+- **Closer** devient la conversion la plus fidèle. Elle repart d'*Experimental* : chaque écho passe à
+  l'échantillon où il va le mieux, comme dans les baffles de la GT-1000 elle-même (13437 de leurs 31042 échos
+  dans le firmware 4.02 ne sont pas sur un multiple de 7), et les niveaux sont réglés à nouveau ; les grands
+  écarts comptent moins, pour que quelques creux profonds ne gâchent pas le reste. Si le résultat n'est pas
+  plus fidèle, elle envoie ce qu'*Experimental* a trouvé. Avec quatre IR réels : de 0.95 à 0.69 dB et de 0.88 à
+  0.79 dB de l'IR (60 Hz-10 kHz, moyenne), les deux autres inchangés. Elle prend quelques secondes de plus
+  qu'*Experimental*. Personne ne l'a encore écoutée sur une GT-1000 : baissez d'abord le volume.
+- Les résultats gardés par les façons les plus fidèles sont cherchés à nouveau, une fois.
+- Nouveau programme à part, **ir-compare** : l'IR à côté de ce que la GT-1000 jouerait avec chaque conversion,
+  et son volume à côté des baffles de la GT-1000 elle-même, lus dans votre fichier de firmware.
+
 ## 0.4.0
 
 **English**

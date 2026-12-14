@@ -5,7 +5,7 @@
 use super::*;
 
 /// Changes whenever the searches do, so that their older results aren't used again.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 /// Two recordings are the same cabinet when the levels at the pitches compared differ by less
 /// (mean squared, as a proportion). RAW and MPT of a real one: 0.00002; a change of 0.25 dB
 /// around one pitch: about 0.0001.

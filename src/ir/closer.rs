@@ -361,7 +361,8 @@ pub(super) fn improve(job: &Job, goal: &[f64], fit: Fit, span: usize, rings: boo
     let (error, levels) = goal.solve(&start);
     let first = Found { error, settings: start, levels };
     let mut dice = Dice(88_172_645_463_325_252);
-    let starts = if job.way == Way::Closer { 0 } else { STARTS };
+    // Both closer ways search fully; the closer one then tunes the result (tune.rs).
+    let starts = STARTS;
     let mut rounds = 0;
     let mut done = || {
         job.polished.store((100 * rounds / ((1 + starts) * ROUNDS)) as i32, Relaxed);

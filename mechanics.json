@@ -1015,6 +1015,104 @@
    "value": 20,
    "unit": "steps",
    "estimated": true
+  },
+  {
+   "name": "Echo moves either way, at most",
+   "group": "Closer IR conversion, tuned (own)",
+   "value": 6,
+   "unit": "samples",
+   "estimated": true
+  },
+  {
+   "name": "Passes over the echoes",
+   "group": "Closer IR conversion, tuned (own)",
+   "value": 3,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Pitches compared",
+   "group": "Closer IR conversion, tuned (own)",
+   "value": 400,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Averaged around each pitch",
+   "group": "Closer IR conversion, tuned (own)",
+   "value": 0.041666666666666664,
+   "unit": "octave",
+   "estimated": true
+  },
+  {
+   "name": "Counts fully up to (then in proportion)",
+   "group": "Closer IR conversion, tuned (own)",
+   "value": 1,
+   "unit": "dB",
+   "estimated": true
+  },
+  {
+   "name": "Weight outside 60 Hz-10 kHz",
+   "group": "Closer IR conversion, tuned (own)",
+   "value": 0.3,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Pitches of the final check",
+   "group": "Closer IR conversion, tuned (own)",
+   "value": 1500,
+   "unit": "",
+   "estimated": true
+  },
+  {
+   "name": "Remembered results version",
+   "group": "IR conversion",
+   "value": 2,
+   "unit": "",
+   "source": "src/ir/known.rs VERSION"
+  },
+  {
+   "name": "Factory cabinet records",
+   "group": "What the unit does with an IR",
+   "value": 972,
+   "unit": "",
+   "source": "firmware 4.02 BG709_C1A_up.bin + 0x167DBC"
+  },
+  {
+   "name": "Different factory cabinet records",
+   "group": "What the unit does with an IR",
+   "value": 740,
+   "unit": "",
+   "source": "firmware 4.02 BG709_C1A_up.bin + 0x167DBC"
+  },
+  {
+   "name": "Factory echoes not on a multiple of 7",
+   "group": "What the unit does with an IR",
+   "value": 13437,
+   "unit": "",
+   "source": "firmware 4.02 BG709_C1A_up.bin + 0x167DBC"
+  },
+  {
+   "name": "Factory echoes",
+   "group": "What the unit does with an IR",
+   "value": 31042,
+   "unit": "",
+   "source": "firmware 4.02 BG709_C1A_up.bin + 0x167DBC"
+  },
+  {
+   "name": "Strongest factory echo",
+   "group": "What the unit does with an IR",
+   "value": 2.03,
+   "unit": "",
+   "source": "firmware 4.02 BG709_C1A_up.bin + 0x167DBC"
+  },
+  {
+   "name": "Strongest factory resonance level",
+   "group": "What the unit does with an IR",
+   "value": 1.78,
+   "unit": "",
+   "source": "firmware 4.02 BG709_C1A_up.bin + 0x167DBC"
   }
  ]
 }

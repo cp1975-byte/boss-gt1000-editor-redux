@@ -18,10 +18,12 @@ pub const HOST_MARK: &str = "roland.quattro(Win)";
 /// What the person is told before choosing how a recording is converted.
 pub const WAYS: &str = "The GT-1000 doesn't keep the IR: it keeps an imitation of it.\n\n\
     \u{2022} Like the original: the same result as the Windows program.\n\
-    \u{2022} Closer: searches for longer for the imitation most like the IR.";
-pub const EXPERIMENTAL: &str = "\u{2022} Experimental: a little closer still, and slower. Of the seven filters the GT-1000\n\
-    plays, the Windows program always leaves three empty for your IRs. Most of the unit's own\n\
-    cabinets use them (747 of 913 in its firmware), and this way uses them too.\n\
+    \u{2022} Closer: the closest, and the slowest. It goes on from Experimental: each echo moves to\n\
+    the sample that fits best, as in the unit's own cabinets, and the levels are tuned again. When\n\
+    that isn't closer, it sends what Experimental found. Turn the volume down first.";
+pub const EXPERIMENTAL: &str = "\u{2022} Experimental: closer than the original, a little less than Closer. Of the seven filters\n\
+    the GT-1000 plays, the Windows program always leaves three empty for your IRs. Most of the unit's\n\
+    own cabinets use them (747 of 913 in its firmware), and this way (and Closer) uses them too.\n\
     Turn the volume down first, and load it into a slot you don't need.";
 pub const SILENCE: &str = "\u{2022} Keep the silence: like Experimental, but a RAW IR keeps the silence at its start\n\
     (the time the sound took to reach the microphone), so IRs from one session line up as their\n\

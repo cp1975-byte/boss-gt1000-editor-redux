@@ -119,8 +119,11 @@ La GT-1000 no guarda el IR: guarda una imitación hecha con filtros, resonancias
 hay cuatro maneras de hacerla:
 
 - **Like the original** (como el original): el mismo resultado que el programa de Windows.
-- **Closer** (más fiel): busca durante más tiempo la imitación más parecida al IR.
-- **Experimental**: un poco más fiel todavía, y más lenta. De los siete filtros que la GT-1000 reproduce,
+- **Closer** (más fiel): la más fiel, y la más lenta. Sigue a partir de *Experimental*: cada eco pasa a la
+  muestra donde encaja mejor (los altavoces de la propia pedalera también ponen ecos en cualquier muestra) y
+  los niveles se ajustan de nuevo, sin dejar que unos pocos huecos profundos estropeen el resto. Cuando eso no
+  queda más fiel, envía lo que encontró *Experimental*. Se aplican las mismas precauciones que en *Experimental*.
+- **Experimental**: más fiel que el original, un poco menos que *Closer*. De los siete filtros que la GT-1000 reproduce,
   el original deja siempre tres vacíos en sus IR. La mayoría de los altavoces de la propia pedalera los usa
   (747 de 913 en el firmware 4.02), y esta manera también. El firmware carga ambos de la misma forma; aún no
   se ha medido en una pedalera, así que baje antes el volumen y cárguela en un espacio que no necesite.
@@ -135,7 +138,18 @@ original, así que las versiones RAW y MPT de un IR dan el mismo sonido, y las d
 el resultado cuando reconocen el mismo IR. Solo, un IR con ese silencio suena más tarde, no distinto.
 
 Para conservarlo, *Keep the silence* empieza los ecos más tarde y deja fuera las cuatro resonancias, que
-empiezan siempre al principio. Con tres IR reales quedó más o menos igual de fiel que *Closer*.
+empiezan siempre al principio. Con tres IR reales quedó más o menos igual de fiel que *Closer* en la 0.4.0.
+
+### IR compare (programa aparte)
+
+`ir-compare` muestra, para un `.wav`, lo que la GT-1000 tocaría con cada una de las cuatro conversiones junto
+al propio IR, cuánto se alejan y, con el `.zip` del firmware de la web de BOSS, lo alto que queda el resultado
+junto a los 740 altavoces de la propia pedalera. Usa la conversión de este programa y lee los altavoces de su
+archivo de firmware cada vez; ninguno está en el código. No forma parte del editor (está en inglés):
+
+    cargo run --release --features compare --bin ir-compare -- <ir.wav>
+
+`--report <ir.wav>...` escribe la misma comparación en texto, sin ventana.
 
 Los detalles están en [MECHANICS.md](MECHANICS.md) (en inglés).
 

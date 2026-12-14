@@ -3,10 +3,15 @@
 //!
 //! The unit doesn't play the recording: it runs a high-pass, two equal shelves, one peak, four
 //! low resonances and 32 echoes. The work here is finding settings for those that come closest:
-//! the way the original does, and optionally further (`closer`).
+//! the way the original does, and optionally further (`closer`, then `tune` for the closer way).
 
+// The paths are spelled out so that the comparison program (compare/main.rs) can use this file too.
+#[path = "ir/closer.rs"]
 mod closer;
+#[path = "ir/known.rs"]
 mod known;
+#[path = "ir/tune.rs"]
+mod tune;
 
 use serde_json::{json, Value};
 use std::f64::consts::PI;
@@ -146,9 +151,10 @@ const STAGES: [(i32, i32); 17] = [
 pub enum Way {
     #[default]
     Original,
-    /// Goes on past the original's search, inside what it can send.
+    /// The experimental way's result, then every echo moved to the sample that fits best and the
+    /// levels tuned again (`tune`): the closest, and the slowest.
     Closer,
-    /// Also uses filters the original leaves empty.
+    /// Goes on past the original's search, and also uses filters the original leaves empty.
     Experimental,
     /// Experimental, keeping the silence at the start of a RAW recording.
     KeepSilence,
@@ -184,7 +190,8 @@ impl Job {
             let polished = self.polished.load(Relaxed);
             now = match self.way {
                 Way::Original => now,
-                Way::Closer => (now + polished) / 2,
+                // The closer way tunes for a few seconds more after the experimental search.
+                Way::Closer => (now + 4 * polished) / 5 * 9 / 10,
                 Way::Experimental | Way::KeepSilence => (now + 4 * polished) / 5,
             }
             .min(99);
@@ -752,6 +759,8 @@ fn convert(job: &Job, input: &Path) -> Result<Vec<u8>, Refused> {
     let silence = ((skipped as f64 * RATE / rate).round() as usize).min(SILENCE_MOST);
     let keeps = job.way == Way::KeepSilence && silence >= SILENCE_LEAST;
     let way = if job.way == Way::KeepSilence && !keeps { Way::Experimental } else { job.way };
+    // The closer way tunes against the recording as it is.
+    let recording = if way == Way::Closer { x.clone() } else { Vec::new() };
     job.enter(1)?;
     let x = resample(job, x, rate)?;
     job.enter(2)?;
@@ -771,13 +780,29 @@ fn convert(job: &Job, input: &Path) -> Result<Vec<u8>, Refused> {
         return Ok(bytes(layout(&found)));
     }
     let levels = closer::levels(&goal);
-    if let Some(sent) = job.known.as_ref().and_then(|file| known::find(file, way, &levels)) {
+    let remembered = |way| job.known.as_ref().and_then(|file| known::find(file, way, &levels));
+    if let Some(sent) = remembered(way) {
         return Ok(bytes(sent));
     }
-    let sent = layout(&closer::improve(job, &goal, fit(job, &goal, bright)?, ECHO_SPAN, true)?);
-    if let Some(file) = &job.known {
-        known::keep(file, way, &levels, &sent);
+    let keep = |way, sent: &[f32]| {
+        if let Some(file) = &job.known {
+            known::keep(file, way, &levels, sent);
+        }
+    };
+    // The closer way starts from the experimental way's result, found again only if needed.
+    let experimental = match remembered(Way::Experimental) {
+        Some(sent) => sent,
+        None => {
+            let sent = layout(&closer::improve(job, &goal, fit(job, &goal, bright)?, ECHO_SPAN, true)?);
+            keep(Way::Experimental, &sent);
+            sent
+        }
+    };
+    if way != Way::Closer {
+        return Ok(bytes(experimental));
     }
+    let sent = tune::tune(job, &experimental, &recording, rate)?;
+    keep(Way::Closer, &sent);
     Ok(bytes(sent))
 }
 
@@ -820,6 +845,66 @@ impl Converter {
             });
         });
     }
+}
+
+/// For the comparison program: the numbers one way sends.
+#[cfg(feature = "compare")]
+#[allow(dead_code)] // used by compare/main.rs only
+pub fn numbers(input: &Path, way: Way, known: Option<PathBuf>) -> Result<Vec<f32>, String> {
+    let job = Job { way, known, ..Job::default() };
+    let data = convert(&job, input).map_err(|e| match e {
+        Refused::NotFound => format!("Couldn't read {}.", input.display()),
+        _ => "This sound file can't be used: it must be an 8, 16, 24 or 32-bit .wav, mono or stereo.".to_string(),
+    })?;
+    Ok(data.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect())
+}
+
+/// For the comparison program: how loud the unit plays each pitch (Hz) with `sent`, in dB.
+/// out = filters · (echoes + Σ level · resonance), as in MECHANICS.md.
+#[cfg(feature = "compare")]
+#[allow(dead_code)] // used by compare/main.rs only
+pub fn response(sent: &[f32], pitches: &[f32]) -> Vec<f32> {
+    let v: Vec<f64> = sent.iter().map(|x| *x as f64).collect();
+    if v.len() < 57 {
+        return vec![LOG_FLOOR as f32; pitches.len()];
+    }
+    let filters: Vec<Biquad> = (0..7).map(|i| Biquad { b: [v[i * 5], v[i * 5 + 1], v[i * 5 + 2]], a: [v[i * 5 + 3], v[i * 5 + 4]] }).collect();
+    let rings: Vec<(Biquad, f64)> = (0..4)
+        .map(|i| {
+            let c = &v[35 + i * 5..40 + i * 5];
+            let (b, a) = Ring { scale: c[0], drive: c[1], hold: c[2], leak: c[3], ..Ring::default() }.as_filter();
+            (Biquad { b, a }, c[4])
+        })
+        .collect();
+    let heard = (v.len() - 55) / 2;
+    let (levels, places) = (&v[55..55 + heard], &v[55 + heard..55 + 2 * heard]);
+    let mul = |a: Complex, b: Complex| Complex { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re };
+    let at = |f: &Biquad, w: f64| {
+        let ((s1, c1), (s2, c2)) = (w.sin_cos(), (2.0 * w).sin_cos());
+        let top = Complex { re: f.b[0] + f.b[1] * c1 + f.b[2] * c2, im: -f.b[1] * s1 - f.b[2] * s2 };
+        let bottom = Complex { re: 1.0 - f.a[0] * c1 - f.a[1] * c2, im: f.a[0] * s1 + f.a[1] * s2 };
+        let size = bottom.re * bottom.re + bottom.im * bottom.im;
+        mul(top, Complex { re: bottom.re / size, im: -bottom.im / size })
+    };
+    pitches
+        .iter()
+        .map(|&f| {
+            let w = 2.0 * PI * f as f64 / RATE;
+            let mut dry = Complex { re: 0.0, im: 0.0 };
+            for (l, t) in levels.iter().zip(places) {
+                let (s, c) = (w * (t * 16384.0).round()).sin_cos();
+                dry.re += l * c;
+                dry.im -= l * s;
+            }
+            for (r, l) in &rings {
+                let h = at(r, w);
+                dry.re += l * h.re;
+                dry.im += l * h.im;
+            }
+            let out = filters.iter().fold(dry, |acc, b| mul(acc, at(b, w)));
+            (10.0 * (out.re * out.re + out.im * out.im).max(1e-12).log10()) as f32
+        })
+        .collect()
 }
 
 /// For the command line: the same conversion, waited for.
@@ -1043,14 +1128,50 @@ mod tests {
             let after = decibels_apart(&played(&sent, 16384), &goal);
             println!("{way:?}: {before:.2} dB, then {after:.2} dB");
             assert!(after < 0.6 * before, "{way:?}: {before} dB, then {after} dB");
-            // Only the experimental way touches the filters the original leaves empty...
-            assert_eq!(sent[..15] == plain[..15], way == Way::Closer);
+            // The closer ways touch the filters the original leaves empty...
+            assert!(sent[..15] != plain[..15]);
             // ...and a unit that skips them plays no pitch much louder than meant.
             let mut skipped = sent.clone();
             skipped[..15].copy_from_slice(&plain[..15]);
             let loudest = |s: &[f32]| spectrum(&played(s, 16384)).iter().map(|c| c.re * c.re + c.im * c.im).fold(0.0, f64::max).sqrt();
             assert!(loudest(&skipped) <= 2.01 * loudest(&sent));
         }
+    }
+
+    /// The closer way's last step stays inside what the unit takes, keeps the level, and comes
+    /// closer than where it started.
+    #[test]
+    fn tuning_stays_inside_the_limits() {
+        let mut x: Vec<f64> = (0..4000).map(|i| if i == 0 { 1.0 } else { 0.0 }).collect();
+        let bends = [(95, 130, 0), (900, 600, 5), (2600, 150, 6), (3400, 800, -5), (4100, 300, 4)];
+        let mut parts = vec![Biquad::high_pass(warp(bends[0].0), bends[0].1)];
+        parts.extend(bends[1..].iter().map(|&(f, q, g)| Biquad::peak(warp(f), q, gain(g))));
+        for f in parts {
+            let before = x.clone();
+            f.run(&before, &mut x);
+        }
+        let job = Job { way: Way::Experimental, ..Job::default() };
+        let (goal, bright) = target(&x);
+        let start = layout(&closer::improve(&job, &goal, fit(&job, &goal, bright).unwrap(), ECHO_SPAN, true).unwrap());
+        let sent = tune::tune(&job, &start, &x, RATE).unwrap();
+        assert_eq!(sent.len(), 119);
+        assert_eq!(sent[..35], start[..35]);
+        assert!(sent.iter().all(|v| v.is_finite()));
+        assert!(sent[55..87].iter().all(|l| l.abs() <= 1.3));
+        assert!(sent[87..].iter().all(|p| *p * 16384.0 < ECHO_SPAN as f32 && (p * 16384.0).fract() == 0.0));
+        let pitches: Vec<f64> = (0..200).map(|i| 60.0 * (10000.0f64 / 60.0).powf(i as f64 / 199.0)).collect();
+        let curve = |sent: &[f32]| {
+            let played = played(sent, 16384);
+            let s = spectrum(&played);
+            let n = s.len() as f64;
+            pitches.iter().map(|f| { let c = s[(f / RATE * n).round() as usize]; 10.0 * (c.re * c.re + c.im * c.im).max(1e-30).log10() }).collect::<Vec<f64>>()
+        };
+        let want: Vec<f64> = { let s = spectrum(&x); let n = s.len() as f64; pitches.iter().map(|f| { let c = s[(f / RATE * n).round() as usize]; 10.0 * (c.re * c.re + c.im * c.im).max(1e-30).log10() }).collect() };
+        let low = |c: &[f64]| { let v: Vec<f64> = pitches.iter().zip(c).filter(|(f, _)| (200.0..=300.0).contains(*f)).map(|(_, d)| *d).collect(); v.iter().sum::<f64>() / v.len() as f64 };
+        let apart = |c: &[f64]| { let off = low(&want) - low(c); c.iter().zip(&want).map(|(a, b)| (a + off - b).abs()).sum::<f64>() / c.len() as f64 };
+        let (before, after) = (curve(&start), curve(&sent));
+        assert!((low(&before) - low(&after)).abs() < 0.3, "{} then {} dB", low(&before), low(&after));
+        assert!(apart(&after) <= apart(&before) + 0.05, "{} then {} dB", apart(&before), apart(&after));
     }
 
     #[test]
