@@ -1,6 +1,6 @@
 [package]
 name = "boss-gt1000-editor-redux"
-version = "0.5.1"
+version = "0.5.2"
 edition = "2021"
 description = "Runs the GT-1000 editor you already own on Linux, Windows and macOS."
 
@@ -16,14 +16,24 @@ path = "compare/main.rs"
 required-features = ["compare"]
 
 [features]
-compare = ["dep:eframe"]
+compare = ["dep:eframe", "dep:rfd", "dep:wgpu", "dep:winit"]
 
 [dependencies]
 flate2 = "1"
-eframe = { version = "0.31", optional = true }
 # Reads BOSS's installer (Inno Setup), so the editor doesn't have to be installed first.
 inno = { version = "0.7.6", features = ["extract"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+
+# The window of ir-compare. On Windows it draws with DirectX, which is there even without a graphics driver.
+[target.'cfg(not(windows))'.dependencies]
+eframe = { version = "0.31", optional = true }
+[target.'cfg(windows)'.dependencies]
+eframe = { version = "0.31", optional = true, default-features = false, features = ["accesskit", "default_fonts", "wgpu"] }
+wgpu = { version = "24", optional = true, default-features = false, features = ["dx12"] }
+
+# Only ir-compare uses it here, to ask for a file.
+[target.'cfg(target_os = "linux")'.dependencies]
+rfd = { version = "0.18", optional = true }
 
 # Linux opens the system's own GTK, WebKit and ALSA at run time instead (src/ffi.rs).
 [target.'cfg(not(target_os = "linux"))'.dependencies]
@@ -35,6 +45,7 @@ wry = "0.58"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 muda = "0.22"
+winit = { version = "0.30", optional = true, default-features = false }
 
 # The IR fit is a large numeric search, so it needs optimisation even in everyday builds.
 [profile.dev]

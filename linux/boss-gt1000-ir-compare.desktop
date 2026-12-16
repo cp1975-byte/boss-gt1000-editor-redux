@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=GT-1000 IR Compare
+Comment=See how close each GT-1000 IR conversion comes to the IR
+Comment[pt]=Mostra quão perto do IR fica cada conversão para a GT-1000
+Comment[es]=Muestra lo cerca del IR que queda cada conversión para la GT-1000
+Comment[fr]=Montre à quel point chaque conversion pour la GT-1000 est proche de l'IR
+Exec=boss-gt1000-ir-compare %f
+Icon=boss-gt1000-ir-compare
+Terminal=false
+Categories=AudioVideo;Audio;
+MimeType=audio/x-wav;audio/vnd.wave;
+Keywords=guitar;IR;cabinet;GT-1000;
+StartupWMClass=boss-gt1000-ir-compare

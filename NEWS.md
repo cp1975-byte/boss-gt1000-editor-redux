@@ -1,5 +1,22 @@
 # News
 
+## 0.5.2
+
+**English**
+
+- **IR compare** can be downloaded, ready to open: its own files, named `boss-gt1000-ir-compare…`, for Windows,
+  Mac and Linux (`.deb`, `.rpm`, Arch and `.tar.gz`). The editor and IR compare don't need each other.
+- IR compare has *Browse* buttons to choose the IR and the firmware file, and now also builds on Mac.
+- The editor itself is the same as in 0.5.1.
+
+**Português**
+
+- O **IR compare** pode ser descarregado, pronto a abrir: ficheiros próprios, com o nome
+  `boss-gt1000-ir-compare…`, para Windows, Mac e Linux (`.deb`, `.rpm`, Arch e `.tar.gz`). O editor e o IR
+  compare não precisam um do outro.
+- O IR compare tem botões *Browse* para escolher o IR e o ficheiro do firmware, e já se pode criar no Mac.
+- O editor é igual ao da 0.5.1.
+
 ## 0.5.1
 
 **English**

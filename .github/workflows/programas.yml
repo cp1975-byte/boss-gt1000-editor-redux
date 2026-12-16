@@ -39,7 +39,7 @@ jobs:
 
       - name: Bibliotecas do sistema (Linux)
         if: matrix.system == 'linux'
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-0 libasound2 xvfb
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-0 libasound2 xvfb libgl1 libegl1 libxcursor1 libxi6 libxkbcommon-x11-0
 
       - name: Testes
         run: cargo test --release --locked
@@ -51,6 +51,10 @@ jobs:
           mkdir -p pronto/boss-gt1000-editor-redux
           cp target/release/boss-gt1000-editor-redux pronto/boss-gt1000-editor-redux/
           xvfb-run -a python3 ci/smoke.py pronto/boss-gt1000-editor-redux/boss-gt1000-editor-redux
+          cargo build --release --locked --features compare --bin ir-compare
+          mkdir -p pronto/boss-gt1000-ir-compare
+          cp target/release/ir-compare pronto/boss-gt1000-ir-compare/boss-gt1000-ir-compare
+          xvfb-run -a python3 ci/smoke_compare.py pronto/boss-gt1000-ir-compare/boss-gt1000-ir-compare
 
       - name: Programa (Windows)
         if: matrix.system == 'windows'
@@ -59,6 +63,10 @@ jobs:
           mkdir -p pronto/boss-gt1000-editor-redux
           cp target/release/boss-gt1000-editor-redux.exe "pronto/boss-gt1000-editor-redux/Boss GT-1000 Editor Redux.exe"
           PYTHONUTF8=1 python ci/smoke.py "pronto/boss-gt1000-editor-redux/Boss GT-1000 Editor Redux.exe"
+          cargo build --release --locked --features compare --bin ir-compare
+          mkdir -p pronto/boss-gt1000-ir-compare
+          cp target/release/ir-compare.exe "pronto/boss-gt1000-ir-compare/GT-1000 IR Compare.exe"
+          PYTHONUTF8=1 python ci/smoke_compare.py "pronto/boss-gt1000-ir-compare/GT-1000 IR Compare.exe"
 
       - name: Programa (Mac)
         if: matrix.system == 'mac'
@@ -71,17 +79,29 @@ jobs:
           lipo -create -output "$app/MacOS/boss-gt1000-editor-redux" target/{aarch64,x86_64}-apple-darwin/release/boss-gt1000-editor-redux
           codesign --force --sign - "pronto/boss-gt1000-editor-redux/Boss GT-1000 Editor Redux.app"
           python3 ci/smoke.py "$app/MacOS/boss-gt1000-editor-redux"
+          cargo build --release --locked --features compare --bin ir-compare --target aarch64-apple-darwin --target x86_64-apple-darwin
+          app="pronto/boss-gt1000-ir-compare/GT-1000 IR Compare.app/Contents"
+          mkdir -p "$app/MacOS"
+          cp ci/Info-ir-compare.plist "$app/Info.plist"
+          lipo -create -output "$app/MacOS/boss-gt1000-ir-compare" target/{aarch64,x86_64}-apple-darwin/release/ir-compare
+          codesign --force --sign - "pronto/boss-gt1000-ir-compare/GT-1000 IR Compare.app"
+          python3 ci/smoke_compare.py "$app/MacOS/boss-gt1000-ir-compare"
 
       - name: Licenças e embalagem
         run: |
-          PYTHONUTF8=1 $(command -v python3 || echo python) ci/licences.py pronto/boss-gt1000-editor-redux/LICENSES.txt
-          cp README*.md pronto/boss-gt1000-editor-redux/
-          cd pronto
-          case ${{ matrix.system }} in
-            linux) tar czf boss-gt1000-editor-redux-linux.tar.gz boss-gt1000-editor-redux ;;
-            windows) 7z a boss-gt1000-editor-redux-windows.zip boss-gt1000-editor-redux ;;
-            mac) ditto -c -k boss-gt1000-editor-redux boss-gt1000-editor-redux-mac.zip ;;
-          esac
+          python="$(command -v python3 || echo python)"
+          PYTHONUTF8=1 "$python" ci/licences.py pronto/boss-gt1000-editor-redux/LICENSES.txt
+          PYTHONUTF8=1 "$python" ci/licences.py pronto/boss-gt1000-ir-compare/LICENSES.txt --features compare
+          for name in boss-gt1000-editor-redux boss-gt1000-ir-compare; do
+            cp README*.md pronto/$name/
+            cd pronto
+            case ${{ matrix.system }} in
+              linux) tar czf $name-linux.tar.gz $name ;;
+              windows) 7z a $name-windows.zip $name ;;
+              mac) ditto -c -k $name $name-mac.zip ;;
+            esac
+            cd ..
+          done
 
       - name: Pacotes .deb, .rpm e pacman
         if: matrix.system == 'linux'
@@ -95,15 +115,21 @@ jobs:
           echo "$NFPM_SHA256  $NFPM" | sha256sum -c
           tar xzf "$NFPM" -C "$RUNNER_TEMP" nfpm
           export VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
-          for kind in deb rpm archlinux; do "$RUNNER_TEMP/nfpm" package -f linux/nfpm.yaml -p $kind -t pronto/; done
+          for kind in deb rpm archlinux; do
+            "$RUNNER_TEMP/nfpm" package -f linux/nfpm.yaml -p $kind -t pronto/
+            "$RUNNER_TEMP/nfpm" package -f linux/nfpm-ir-compare.yaml -p $kind -t pronto/
+          done
 
       - uses: actions/upload-artifact@v7
         with:
           name: boss-gt1000-editor-redux-${{ matrix.system }}
-          path: pronto/boss-gt1000-editor-redux?*.*
+          path: |
+            pronto/boss-gt1000-editor-redux?*.*
+            pronto/boss-gt1000-ir-compare?*.*
           if-no-files-found: error
 
-  # Each package is installed by its own system, which also has to find the libraries it asks for.
+  # Each package is installed by its own system, which also has to find the libraries it asks for:
+  # ir-compare first, so that it can't lean on the editor's.
   instalar:
     name: instalar (${{ matrix.image }})
     needs: criar
@@ -113,12 +139,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { image: "debian:12", install: "apt-get update -q && apt-get install -qy xvfb xauth python3 ./*.deb" }
-          - { image: "ubuntu:22.04", install: "apt-get update -q && apt-get install -qy xvfb xauth python3 ./*.deb" }
-          - { image: "ubuntu:24.04", install: "apt-get update -q && apt-get install -qy xvfb xauth python3 ./*.deb" }
-          - { image: "fedora:latest", install: "dnf install -qy xorg-x11-server-Xvfb xauth python3 ./*.rpm" }
-          - { image: "opensuse/tumbleweed", install: "for i in 1 2 3 4 5; do zypper -nq refresh && break; sleep 60; done; zypper -nq install --allow-unsigned-rpm xvfb-run xauth python3 ./*.rpm" }
-          - { image: "archlinux:latest", install: "pacman -Syu --noconfirm xorg-server-xvfb xorg-xauth python && pacman -U --noconfirm ./*.pkg.tar.zst" }
+          - { image: "debian:12", kind: deb, prepare: "apt-get update -q && apt-get install -qy xvfb xauth python3", install: "apt-get install -qy" }
+          - { image: "ubuntu:22.04", kind: deb, prepare: "apt-get update -q && apt-get install -qy xvfb xauth python3", install: "apt-get install -qy" }
+          - { image: "ubuntu:24.04", kind: deb, prepare: "apt-get update -q && apt-get install -qy xvfb xauth python3", install: "apt-get install -qy" }
+          - { image: "fedora:latest", kind: rpm, prepare: "dnf install -qy xorg-x11-server-Xvfb xauth python3 mesa-dri-drivers", install: "dnf install -qy" }
+          - { image: "opensuse/tumbleweed", kind: rpm, prepare: "for i in 1 2 3 4 5; do zypper -nq refresh && break; sleep 60; done; zypper -nq install xvfb-run xauth python3 Mesa-dri", install: "zypper -nq install --allow-unsigned-rpm" }
+          - { image: "archlinux:latest", kind: pkg.tar.zst, prepare: "pacman -Syu --noconfirm xorg-server-xvfb xorg-xauth python mesa", install: "pacman -U --noconfirm" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -127,10 +153,14 @@ jobs:
       - name: Instalar e testar
         env:
           DEBIAN_FRONTEND: noninteractive
+          PREPARE: ${{ matrix.prepare }}
           INSTALL: ${{ matrix.install }}
+          KIND: ${{ matrix.kind }}
         run: >
           docker run --rm --shm-size=1g -e DEBIAN_FRONTEND -e LC_ALL=C.UTF-8 -v "$PWD:/project" -w /project "${{ matrix.image }}"
-          sh -ec "$INSTALL; test -f /usr/share/applications/boss-gt1000-editor-redux.desktop; xvfb-run -a python3 ci/smoke.py /usr/bin/boss-gt1000-editor-redux"
+          sh -ec "$PREPARE;
+          $INSTALL ./boss-gt1000-ir-compare[-_]*.$KIND; test -f /usr/share/applications/boss-gt1000-ir-compare.desktop; xvfb-run -a python3 ci/smoke_compare.py /usr/bin/boss-gt1000-ir-compare;
+          $INSTALL ./boss-gt1000-editor-redux[-_]*.$KIND; test -f /usr/share/applications/boss-gt1000-editor-redux.desktop; xvfb-run -a python3 ci/smoke.py /usr/bin/boss-gt1000-editor-redux"
 
   publicar:
     # A pushed tag v*, or a push to main whose version in Cargo.toml has no release yet.
@@ -156,7 +186,7 @@ jobs:
           awk -v title="## ${tag#v}" '/^## / { on = $0 == title; next } on' NEWS.md > notes.md
           grep -q . notes.md
           printf -- '---\n\n%s\n' "$NOTES" >> notes.md
-          gh release create "$tag" pronto/boss-gt1000-editor-redux* --target "$GITHUB_SHA" --title "Boss GT-1000 Editor Redux $tag" --notes-file notes.md
+          gh release create "$tag" pronto/boss-gt1000-* --target "$GITHUB_SHA" --title "Boss GT-1000 Editor Redux $tag" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

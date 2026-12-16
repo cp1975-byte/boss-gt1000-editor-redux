@@ -4,6 +4,8 @@
 //! 119 numbers each way sends. Build and run:
 //!
 //!     cargo run --release --features compare --bin ir-compare [-- <ir.wav>]
+//!
+//! The ready-made files call it boss-gt1000-ir-compare.
 #![allow(dead_code)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -262,7 +264,7 @@ impl App {
         let mut pick: Option<PathBuf> = None;
         ui.horizontal_wrapped(|ui| {
             ui.label(egui::RichText::new("IR:").color(Color32::WHITE));
-            let current = self.loaded.as_ref().map(|(n, _)| n.clone()).unwrap_or("(drop a .wav on the window)".into());
+            let current = self.loaded.as_ref().map(|(n, _)| n.clone()).unwrap_or("(no IR yet)".into());
             egui::ComboBox::from_id_salt("wavs").width(300.0).selected_text(current.chars().take(40).collect::<String>()).show_ui(ui, |ui| {
                 if self.folder_wavs.is_empty() {
                     ui.label("no other .wav in this folder");
@@ -277,6 +279,9 @@ impl App {
             ui.add(egui::TextEdit::singleline(&mut self.ir_path).hint_text("path of a .wav").desired_width(420.0));
             if ui.button("Load").clicked() {
                 pick = Some(PathBuf::from(self.ir_path.trim()));
+            }
+            if ui.button("Browse…").clicked() {
+                pick = ask("IR (.wav)", &["wav", "WAV"], &self.ir_path).or(pick.take());
             }
         });
         if let Some(p) = pick {
@@ -297,7 +302,7 @@ impl App {
         self.ir_bar(ui);
         let (Some((name, _)), Some(raw)) = (self.loaded.clone(), self.raw()) else {
             ui.add_space(40.0);
-            ui.label(egui::RichText::new("Drop an IR (.wav) on this window, or type its path above.").size(16.0).color(Color32::LIGHT_GRAY));
+            ui.label(egui::RichText::new("Drop an IR (.wav) on this window, or press Browse.").size(16.0).color(Color32::LIGHT_GRAY));
             return;
         };
         let mut curves = vec![(raw.clone(), RAW, 2.0, format!("raw IR: {}", name.chars().take(30).collect::<String>()))];
@@ -357,6 +362,12 @@ impl App {
             if ui.add_enabled(self.fw_rx.is_none(), egui::Button::new("Read cabinets")).clicked() {
                 self.read_firmware();
             }
+            if ui.add_enabled(self.fw_rx.is_none(), egui::Button::new("Browse…")).clicked() {
+                if let Some(p) = ask("GT-1000 firmware (.zip, .bin)", &["zip", "bin"], &self.fw_path) {
+                    self.fw_path = p.to_string_lossy().to_string();
+                    self.read_firmware();
+                }
+            }
         });
         let fv = match (&self.factory, &self.fw_rx) {
             (_, Some(_)) => {
@@ -372,7 +383,7 @@ impl App {
                 return;
             }
             (None, _) => {
-                ui.label("Type the path of the firmware file (gt1000_sys_v402.zip, from the BOSS site) and press Read cabinets.");
+                ui.label("Press Browse and choose the firmware file (gt1000_sys_v402.zip, from the BOSS site).");
                 return;
             }
         };
@@ -447,6 +458,39 @@ impl App {
             ui.small(egui::RichText::new("Loudness = average power from 80 Hz to 8 kHz, every octave counting the same (as pink noise), worked out from each cabinet's 119 numbers and from your IR's conversion, with no level changed. Which record belongs to which SP TYPE or MIC isn't known, and the patch, amp and MIC LEVEL change the final volume. Not measured on a unit.").color(Color32::GRAY));
         });
     }
+}
+
+/// The system's own window to choose a file, opened in the folder of the one in use.
+fn ask(what: &str, kinds: &[&str], now: &str) -> Option<PathBuf> {
+    let mut window = rfd::FileDialog::new().add_filter(what, kinds);
+    if let Some(folder) = Path::new(now.trim()).parent().filter(|p| p.is_dir()) {
+        window = window.set_directory(folder);
+    }
+    window.pick_file()
+}
+
+/// The window's icon: two curves on a dark square, as in linux/boss-gt1000-ir-compare.svg.
+fn icon() -> egui::IconData {
+    const N: usize = 64;
+    let mut rgba = Vec::with_capacity(N * N * 4);
+    for y in 0..N {
+        for x in 0..N {
+            let (u, v) = (x as f32 / (N - 1) as f32, y as f32 / (N - 1) as f32);
+            let wave = |shift: f32| 0.5 - 0.2 * ((u - shift) * 9.0).sin();
+            let far = |a: f32| (v - a).abs();
+            let c = if !(0.1..=0.9).contains(&u) {
+                [43, 36, 64, 255]
+            } else if far(wave(0.0)) < 0.05 {
+                [RAW.r(), RAW.g(), RAW.b(), 255]
+            } else if far(wave(0.1)) < 0.05 {
+                [255, 159, 67, 255]
+            } else {
+                [43, 36, 64, 255]
+            };
+            rgba.extend(c);
+        }
+    }
+    egui::IconData { rgba, width: N as u32, height: N as u32 }
 }
 
 fn mean_between(v: &[f32], freqs: &[f32], lo: f32, hi: f32) -> f32 {
@@ -668,7 +712,7 @@ fn main() -> eframe::Result<()> {
             _ => ir = Some(PathBuf::from(a)),
         }
     }
-    let mut viewport = egui::ViewportBuilder::default().with_inner_size([1280.0, 800.0]).with_min_inner_size([900.0, 600.0]).with_title("GT-1000 IR compare");
+    let mut viewport = egui::ViewportBuilder::default().with_inner_size([1280.0, 800.0]).with_min_inner_size([900.0, 600.0]).with_title("GT-1000 IR compare").with_app_id("boss-gt1000-ir-compare").with_icon(icon());
     if shot.is_some() {
         viewport = viewport.with_active(false);
         #[cfg(target_os = "windows")]
@@ -681,7 +725,7 @@ fn main() -> eframe::Result<()> {
     #[cfg(target_os = "macos")]
     if shot.is_some() {
         options.event_loop_builder = Some(Box::new(|b| {
-            use eframe::egui_winit::winit::platform::macos::EventLoopBuilderExtMacOS;
+            use winit::platform::macos::EventLoopBuilderExtMacOS;
             b.with_activate_ignoring_other_apps(false);
         }));
     }

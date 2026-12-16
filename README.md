@@ -11,6 +11,11 @@ IR conversion. Nothing of the original editor is included in this project.
 > Independent project, not affiliated with Roland or BOSS. Names belong to their owners. Read the official
 > editor's terms of use before using or sharing this.
 
+## New in 0.5.2
+
+- **IR compare** can now be downloaded, ready to open, for Windows, Mac and Linux (`.deb`, `.rpm`, Arch and
+  `.tar.gz`), and has *Browse* buttons to choose the files. See [IR compare](#ir-compare-a-separate-program).
+
 ## New in 0.5.1
 
 - **Closer 0.4** takes the place of *Experimental*: the *Closer* of the first versions (up to 0.4.0), for
@@ -148,11 +153,15 @@ start at the beginning. With three real IRs it came about as close to them as *C
 `ir-compare` shows, for one `.wav`, what the GT-1000 would play with each of the four conversions next to
 the IR itself, how far apart they are, and, given the firmware `.zip` from the BOSS site, how loud the result
 is next to the unit's own 740 cabinets. It uses this program's conversion and reads the cabinets from your
-firmware file each time; none of them is in the code. It isn't part of the editor:
+firmware file each time; none of them is in the code. It isn't part of the editor.
+
+It has its own files in [Releases](../../releases), named `boss-gt1000-ir-compare…`, for the same systems and
+installed the same way as the editor's ([Install](#install)); neither needs the other. The `linux.tar.gz` needs
+OpenGL, X11 or Wayland, and glibc 2.35. From the source:
 
     cargo run --release --features compare --bin ir-compare -- <ir.wav>
 
-`--report <ir.wav>...` prints the same comparison as text, without a window.
+`--report <ir.wav>...` prints the same comparison as text, without a window (on Windows, add `> report.txt`).
 
 Details are in [MECHANICS.md](MECHANICS.md).
 

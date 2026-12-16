@@ -11,6 +11,11 @@ boutique de sons et la conversion d'IR. Ce projet ne contient rien de l'éditeur
 > Projet indépendant, sans lien avec Roland ni BOSS. Les noms appartiennent à leurs propriétaires. Lisez les
 > conditions d'utilisation de l'éditeur officiel avant d'utiliser ou de partager ce projet.
 
+## Nouveautés de la 0.5.2
+
+- **IR compare** peut maintenant être téléchargé, prêt à ouvrir, pour Windows, Mac et Linux (`.deb`, `.rpm`, Arch
+  et `.tar.gz`), et a des boutons *Browse* pour choisir les fichiers. Voir [IR compare](#ir-compare-programme-à-part).
+
 ## Nouveautés de la 0.5.1
 
 - **Closer 0.4** prend la place d'*Experimental* : la *Closer* des premières versions (jusqu'à la 0.4.0), pour
@@ -157,11 +162,15 @@ commencent toujours au début. Avec trois IR réels, elle est restée à peu pr�
 `ir-compare` montre, pour un `.wav`, ce que la GT-1000 jouerait avec chacune des quatre conversions à côté de
 l'IR lui-même, leur écart, et, avec le `.zip` du firmware du site BOSS, le volume du résultat à côté des 740
 baffles de la GT-1000 elle-même. Il utilise la conversion de ce programme et lit les baffles dans votre fichier
-de firmware à chaque fois ; aucun n'est dans le code. Il ne fait pas partie de l'éditeur (il est en anglais) :
+de firmware à chaque fois ; aucun n'est dans le code. Il ne fait pas partie de l'éditeur (il est en anglais).
+
+Il a ses propres fichiers dans [Releases](../../releases), nommés `boss-gt1000-ir-compare…`, pour les mêmes
+systèmes et installés de la même façon que ceux de l'éditeur ([Installer](#installer)) ; aucun n'a besoin de
+l'autre. Le `linux.tar.gz` demande OpenGL, X11 ou Wayland, et glibc 2.35. Depuis le code :
 
     cargo run --release --features compare --bin ir-compare -- <ir.wav>
 
-`--report <ir.wav>...` écrit la même comparaison en texte, sans fenêtre.
+`--report <ir.wav>...` écrit la même comparaison en texte, sans fenêtre (sous Windows, ajoutez `> rapport.txt`).
 
 Les détails sont dans [MECHANICS.md](MECHANICS.md) (en anglais).
 
