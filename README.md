@@ -11,6 +11,13 @@ IR conversion. Nothing of the original editor is included in this project.
 > Independent project, not affiliated with Roland or BOSS. Names belong to their owners. Read the official
 > editor's terms of use before using or sharing this.
 
+## New in 0.5.1
+
+- **Closer 0.4** takes the place of *Experimental*: the *Closer* of the first versions (up to 0.4.0), for
+  those who liked it. *Closer* still starts from the same search *Experimental* did.
+- **Faster conversion**: *Closer* and *Keep the silence* take about half the time, with the same result to the
+  last bit (tried on five IRs).
+
 ## New in 0.5.0
 
 - **Closer** is now the closest IR conversion: it goes on from *Experimental*, moves each echo to the sample
@@ -113,17 +120,19 @@ The GT-1000 doesn't keep the IR: it keeps an imitation made of filters, resonanc
 choose a `.wav`, there are four ways to make it:
 
 - **Like the original**: the same result as the Windows program.
-- **Closer**: the closest, and the slowest. It goes on from *Experimental*: each echo moves to the sample
-  that fits best (the unit's own cabinets also put echoes on any sample) and the levels are tuned again,
-  without letting a few deep notches pull the rest away. When that isn't closer, it sends what
-  *Experimental* found. The same precautions as *Experimental* apply.
-- **Experimental**: closer than the original, a little less than *Closer*. Of the seven filters the GT-1000 plays, the
-  original always leaves three empty for your IRs. Most of the unit's own cabinets use them (747 of 913 in
-  its firmware 4.02), and this way uses them too. The firmware loads both the same way; it hasn't been
-  measured on a unit, so turn the volume down first, and load it into a slot you don't need.
-- **Keep the silence**: like Experimental, but a RAW IR keeps the silence at its start (up to 5 ms).
+- **Closer**: the closest, and the slowest. It first searches as *Experimental* did (until 0.5.0), using
+  the three filters the original always leaves empty in your IRs: most of the unit's own cabinets use them
+  (747 of 913 in its firmware 4.02). Then each echo moves to the sample that fits best (the unit's own
+  cabinets also put echoes on any sample) and the levels are tuned again, without letting a few deep notches
+  pull the rest away; when that isn't closer, it sends the search's result. The firmware loads both kinds the
+  same way, but it hasn't been measured on a unit: turn the volume down first, and load it into a slot you
+  don't need.
+- **Closer 0.4**: the *Closer* of the first versions (up to 0.4.0). It searches on from the original's
+  settings, inside the same filters (the three empty ones stay empty), so it is quicker but less close. With
+  four real IRs, 1.01 to 1.12 dB from the IR against 0.69 to 0.96 dB for *Closer* (mean, 60 Hz-10 kHz).
+- **Keep the silence**: like *Closer* before its tuning, but a RAW IR keeps the silence at its start (up to 5 ms).
   Use it to mix two IRs from the same session on the unit. An IR without that silence (MPT) is converted
-  as Experimental. The same precautions apply.
+  as by that search. The same precautions apply.
 
 The silence at the start of a RAW IR is there on purpose: it is the time the sound took to reach the
 microphone (about 1 ms for every 34 cm), so that IRs from the same session mix like the real microphones.

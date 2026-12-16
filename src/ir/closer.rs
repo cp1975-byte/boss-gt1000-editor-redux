@@ -10,6 +10,8 @@
 //! own cabinets use them, and its firmware loads a person's IR the same way (see MECHANICS.md).
 
 use super::*;
+use std::collections::HashMap;
+use std::sync::Mutex;
 
 /// Pitches compared, evenly spread by ear between these two (Hz).
 pub(super) const PITCHES: usize = 500;
@@ -92,15 +94,43 @@ pub(super) fn levels(goal: &[f64]) -> Vec<f32> {
     Goal::new(goal, ECHO_SPAN, true).sound.iter().map(|c| c.along(*c).sqrt() as f32).collect()
 }
 
+/// The sums of `solve` that go over every place: for each pitch, what each place has in common
+/// with the first place and with each resonance, and with what is wanted.
+fn add_pitches(across: &(Vec<f64>, Vec<f64>), first: &[Complex], rings: [&[Complex]; 4], loud: &[f64], wanted: &[Complex], sums: [&mut [f64]; 6]) {
+    let [apart, b0, b1, b2, b3, gone] = sums;
+    let n = apart.len();
+    let (b0, b1, b2, b3, gone) = (&mut b0[..n], &mut b1[..n], &mut b2[..n], &mut b3[..n], &mut gone[..n]);
+    for i in 0..PITCHES {
+        let (re, im) = (&across.0[i * n..(i + 1) * n], &across.1[i * n..(i + 1) * n]);
+        let (l, w, f) = (loud[i], wanted[i], first[i]);
+        let [r0, r1, r2, r3] = rings.map(|r| r[i]);
+        for k in 0..n {
+            let (pr, pi) = (re[k], im[k]);
+            apart[k] += (f.re * pr + f.im * pi) * l;
+            b0[k] += (r0.re * pr + r0.im * pi) * l;
+            b1[k] += (r1.re * pr + r1.im * pi) * l;
+            b2[k] += (r2.re * pr + r2.im * pi) * l;
+            b3[k] += (r3.re * pr + r3.im * pi) * l;
+            gone[k] += pr * w.re + pi * w.im;
+        }
+    }
+}
+
 /// The recording at the pitches compared.
 struct Goal {
-    turns: Vec<f64>,
+    /// sin and cos of each pitch's turn and of twice it, worked out once (every filter needs them).
+    trig: Vec<[f64; 4]>,
     sound: Vec<Complex>,
     weight: Vec<f64>,
     /// What an echo at each place does at each pitch.
     places: Vec<Vec<Complex>>,
+    /// The same, pitch by pitch (all places at one pitch side by side), split into the real and
+    /// imaginary parts: the sums over pitches then run for every place at once.
+    across: (Vec<f64>, Vec<f64>),
     /// Whether the four resonances are used.
     rings: bool,
+    /// How far each choice of settings already tried came: searches try many twice.
+    tried: Mutex<HashMap<Settings, f64>>,
 }
 
 /// One choice of settings at those pitches: the filters, and the four resonances before them.
@@ -131,24 +161,27 @@ impl Goal {
         };
         let sound: Vec<Complex> = turns.iter().map(hear).collect();
         let power = |c: &Complex| c.along(*c);
+        let places: Vec<Vec<Complex>> = (0..span.div_ceil(ECHO_STEP)).map(|k| turns.iter().map(|&w| at(w, k * ECHO_STEP)).collect()).collect();
+        let across = (0..PITCHES).flat_map(|i| places.iter().map(move |p| p[i])).map(|c| (c.re, c.im)).unzip();
         Goal {
+            across,
+            trig: turns.iter().map(|w| { let ((s1, c1), (s2, c2)) = (w.sin_cos(), (2.0 * w).sin_cos()); [s1, c1, s2, c2] }).collect(),
             weight: weights(sound.iter().map(power), QUIET),
-            places: (0..span.div_ceil(ECHO_STEP)).map(|k| turns.iter().map(|&w| at(w, k * ECHO_STEP)).collect()).collect(),
+            places,
             rings,
-            turns,
+            tried: Mutex::new(HashMap::new()),
             sound,
         }
     }
 
     fn response(&self, f: &Biquad) -> Vec<Complex> {
-        let one = |&w: &f64| {
-            let ((s1, c1), (s2, c2)) = (w.sin_cos(), (2.0 * w).sin_cos());
+        let one = |&[s1, c1, s2, c2]: &[f64; 4]| {
             let top = Complex { re: f.b[0] + f.b[1] * c1 + f.b[2] * c2, im: -f.b[1] * s1 - f.b[2] * s2 };
             let bottom = Complex { re: 1.0 - f.a[0] * c1 - f.a[1] * c2, im: f.a[0] * s1 + f.a[1] * s2 };
             let size = bottom.along(bottom);
             top.times(Complex { re: bottom.re / size, im: -bottom.im / size })
         };
-        self.turns.iter().map(one).collect()
+        self.trig.iter().map(one).collect()
     }
 
     fn shape(&self, s: &Settings) -> Shape {
@@ -208,9 +241,27 @@ impl Goal {
             .collect();
         let part = |k: usize| if k < places { &self.places[k] } else { &shape.rings[k - places] };
         let common = |a: &[Complex], b: &[Complex]| a.iter().zip(b).zip(&loud).map(|((a, b), w)| a.along(*b) * w).sum::<f64>();
+        // Every sum below adds its terms in pitch order, like one sum at a time would, so the
+        // results are the same to the last bit; it only goes through the pitches once.
+        let zero: f64 = std::iter::empty::<f64>().sum();
         // Two echoes have in common only what their distance says.
-        let apart: Vec<f64> = (0..places).map(|k| common(part(0), part(k))).collect();
-        let beside: Vec<Vec<f64>> = shape.rings.iter().map(|r| (0..parts).map(|k| common(r, part(k))).collect()).collect();
+        let mut apart = vec![zero; places];
+        let mut beside: Vec<Vec<f64>> = vec![vec![zero; parts]; 4];
+        let mut missing = vec![zero; parts];
+        {
+            let [b0, b1, b2, b3] = &mut beside[..] else { unreachable!() };
+            let sums = [&mut apart[..], &mut b0[..places], &mut b1[..places], &mut b2[..places], &mut b3[..places], &mut missing[..places]];
+            let rings = [0, 1, 2, 3].map(|r| &shape.rings[r][..]);
+            add_pitches(&self.across, &self.places[0], rings, &loud, &wanted, sums);
+        }
+        for (r, row) in beside.iter_mut().enumerate() {
+            for k in places..parts {
+                row[k] = common(&shape.rings[r], part(k));
+            }
+        }
+        for k in places..parts {
+            missing[k] = part(k).iter().zip(&wanted).map(|(p, w)| p.along(*w)).sum();
+        }
         let shared = |a: usize, b: usize| match (a < places, b < places) {
             (true, true) => apart[a.abs_diff(b)],
             (true, false) => beside[b - places][a],
@@ -220,36 +271,44 @@ impl Goal {
         // Keeps near-copies from cancelling each other with huge levels.
         let calm = 1e-6 * apart[0];
         let mut own: Vec<f64> = (0..parts).map(|k| shared(k, k) + calm).collect();
-        let mut missing: Vec<f64> = (0..parts).map(|k| part(k).iter().zip(&wanted).map(|(p, w)| p.along(*w)).sum()).collect();
-        let mut factor: Vec<Vec<f64>> = vec![Vec::with_capacity(picks); parts];
+        // The growing factor, one row of `parts` per step.
+        let mut factor: Vec<f64> = vec![0.0; picks * parts];
         let mut chosen: Vec<usize> = Vec::with_capacity(picks);
+        let mut taken = vec![false; parts];
         let mut levels = Vec::with_capacity(picks);
+        let mut before = vec![zero; parts];
         for step in 0..picks {
             let helps = |k: usize| missing[k] * missing[k] / own[k];
             let k = if self.rings && step < 4 {
                 places + step
             } else {
-                let free = (0..places).filter(|k| !chosen.contains(k));
+                let free = (0..places).filter(|k| !taken[*k]);
                 free.max_by(|a, b| helps(*a).total_cmp(&helps(*b))).unwrap()
             };
             let size = own[k].max(calm).sqrt();
-            let (row, step) = (factor[k].clone(), missing[k] / size);
-            for c in 0..parts {
-                let before: f64 = row.iter().zip(&factor[c]).map(|(a, b)| a * b).sum();
-                let v = (shared(k, c) - before) / size;
-                factor[c].push(v);
-                own[c] = (own[c] - v * v).max(calm);
-                missing[c] -= v * step;
+            let go = missing[k] / size;
+            before.iter_mut().for_each(|b| *b = zero);
+            for j in 0..step {
+                let row = &factor[j * parts..(j + 1) * parts];
+                let a = row[k];
+                before.iter_mut().zip(row).for_each(|(b, r)| *b += a * r);
             }
-            factor[k].truncate(chosen.len());
-            factor[k].push(size);
+            let row = &mut factor[step * parts..(step + 1) * parts];
+            for c in 0..parts {
+                let v = (shared(k, c) - before[c]) / size;
+                row[c] = v;
+                own[c] = (own[c] - v * v).max(calm);
+                missing[c] -= v * go;
+            }
+            row[k] = size;
             chosen.push(k);
-            levels.push(step);
+            taken[k] = true;
+            levels.push(go);
         }
         for i in (0..picks).rev() {
-            levels[i] /= factor[chosen[i]][i];
+            levels[i] /= factor[i * parts + chosen[i]];
             for j in 0..i {
-                levels[j] -= factor[chosen[i]][j] * levels[i];
+                levels[j] -= factor[j * parts + chosen[i]] * levels[i];
             }
         }
 
@@ -264,10 +323,19 @@ impl Goal {
 
     /// The best of `tries`, if it is better than `best`.
     fn pick(&self, job: &Job, tries: &[Settings], best: &mut Found) -> Result<bool, Refused> {
-        let found = job.spread(tries.len(), 0, |i| self.solve(&tries[i]))?;
+        // Settings tried before are not worked out again; their levels are, if they win.
+        let found = job.spread(tries.len(), 0, |i| {
+            if let Some(error) = self.tried.lock().unwrap().get(&tries[i]) {
+                return (*error, None);
+            }
+            let (error, levels) = self.solve(&tries[i]);
+            self.tried.lock().unwrap().insert(tries[i], error);
+            (error, Some(levels))
+        })?;
         let before = best.error;
         for (s, (error, levels)) in tries.iter().zip(found) {
             if error < best.error {
+                let levels = levels.unwrap_or_else(|| self.solve(s).1);
                 *best = Found { error, settings: *s, levels };
             }
         }
@@ -361,8 +429,9 @@ pub(super) fn improve(job: &Job, goal: &[f64], fit: Fit, span: usize, rings: boo
     let (error, levels) = goal.solve(&start);
     let first = Found { error, settings: start, levels };
     let mut dice = Dice(88_172_645_463_325_252);
-    // Both closer ways search fully; the closer one then tunes the result (tune.rs).
-    let starts = STARTS;
+    // The early closer way (0.4.0 and before) searches once, inside the original's filters; the
+    // others search fully, and the closer way then tunes the result (tune.rs).
+    let starts = if job.way == Way::EarlyCloser { 0 } else { STARTS };
     let mut rounds = 0;
     let mut done = || {
         job.polished.store((100 * rounds / ((1 + starts) * ROUNDS)) as i32, Relaxed);

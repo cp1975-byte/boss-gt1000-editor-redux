@@ -675,7 +675,7 @@
   },
   {
    "name": "Filters used that the original leaves empty",
-   "group": "Experimental IR conversion (own)",
+   "group": "Closer IR conversion (own)",
    "value": 3,
    "unit": "",
    "estimated": true
@@ -1113,6 +1113,27 @@
    "value": 1.78,
    "unit": "",
    "source": "firmware 4.02 BG709_C1A_up.bin + 0x167DBC"
+  },
+  {
+   "name": "Closer conversion time before 0.5.1 (OH 412 FMAN 57, 20 threads, busy computer)",
+   "group": "Closer IR conversion (own)",
+   "value": 24.2,
+   "unit": "s",
+   "source": "measured with ir-compare --report"
+  },
+  {
+   "name": "Closer conversion time from 0.5.1 (same IR and computer)",
+   "group": "Closer IR conversion (own)",
+   "value": 12.9,
+   "unit": "s",
+   "source": "measured with ir-compare --report"
+  },
+  {
+   "name": "Tries in a search that repeat earlier settings (OH 412 FMAN 57)",
+   "group": "Closer IR conversion (own)",
+   "value": 23,
+   "unit": "%",
+   "source": "counted in a test build (93479 of 401146)"
   }
  ]
 }

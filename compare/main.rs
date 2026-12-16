@@ -40,9 +40,9 @@ const POINTS: usize = 256;
 
 const WAYS: [(&str, ir::Way, &str); 4] = [
     ("Like the original", ir::Way::Original, "the same as the Windows program"),
-    ("Closer", ir::Way::Closer, "Experimental, then every echo on its best sample and the levels tuned"),
-    ("Experimental", ir::Way::Experimental, "also uses the three filters the original leaves empty"),
-    ("Keep the silence", ir::Way::KeepSilence, "like Experimental, keeping a RAW IR's silence"),
+    ("Closer", ir::Way::Closer, "a longer search with all filters, then every echo on its best sample and the levels tuned"),
+    ("Closer 0.4", ir::Way::EarlyCloser, "the Closer of 0.4.0 and before: searches longer, same filters as the original"),
+    ("Keep the silence", ir::Way::KeepSilence, "like Closer before its last step, keeping a RAW IR's silence"),
 ];
 const COLORS: [Color32; 4] = [
     Color32::from_rgb(120, 220, 110),
@@ -50,7 +50,7 @@ const COLORS: [Color32; 4] = [
     Color32::from_rgb(220, 110, 240),
     Color32::from_rgb(255, 120, 90),
 ];
-/// Experimental first: the closer way starts from its remembered result.
+/// The quicker ways first.
 const ORDER: [usize; 4] = [0, 2, 1, 3];
 
 fn pitches() -> Vec<f32> {

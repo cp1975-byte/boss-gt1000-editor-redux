@@ -11,6 +11,13 @@ a conversão de IR. Nada do editor original vem neste projeto.
 > Projeto independente, sem ligação à Roland nem à BOSS. Os nomes são dos seus donos. Leia os termos de
 > utilização do editor oficial antes de usar ou partilhar.
 
+## Novidades da 0.5.1
+
+- A **Closer 0.4** fica no lugar da *Experimental*: a *Closer* das primeiras versões (até à 0.4.0), para
+  quem gostava dela. A *Closer* continua a partir da mesma procura que a *Experimental* fazia.
+- **Conversão mais rápida**: a *Closer* e a *Keep the silence* demoram cerca de metade, com o mesmo resultado
+  até ao último algarismo (experimentado com cinco IRs).
+
 ## Novidades da 0.5.0
 
 - A **Closer** passa a ser a conversão de IR mais fiel: continua a partir da *Experimental*, põe cada eco na
@@ -118,17 +125,19 @@ A GT-1000 não guarda o IR: guarda uma imitação feita com filtros, ressonânci
 `.wav` há quatro maneiras de a fazer:
 
 - **Like the original** (como o original): o mesmo resultado que o programa do Windows.
-- **Closer** (mais fiel): a mais fiel, e a mais lenta. Continua a partir da *Experimental*: cada eco passa
-  para a amostra onde encaixa melhor (as colunas da própria pedaleira também põem ecos em qualquer amostra) e
-  os níveis são afinados outra vez, sem deixar que alguns buracos fundos estraguem o resto. Quando isso não
-  fica mais fiel, envia o que a *Experimental* encontrou. Os mesmos cuidados da *Experimental* se aplicam.
-- **Experimental**: mais fiel que o original, um pouco menos que a *Closer*. Dos sete filtros que a GT-1000 toca, o
-  original deixa sempre três vazios nos seus IRs. A maioria das colunas da própria pedaleira usa-os (747 de
-  913 no firmware 4.02), e esta maneira também. O firmware carrega ambos da mesma forma; ainda não foi
-  medido numa pedaleira, por isso baixe primeiro o volume e carregue-a num espaço de que não precise.
-- **Keep the silence** (manter o silêncio): como a Experimental, mas um IR RAW mantém o silêncio do início
+- **Closer** (mais fiel): a mais fiel, e a mais lenta. Primeiro procura como a *Experimental* (até à 0.5.0),
+  usando os três filtros que o original deixa sempre vazios nos seus IRs: a maioria das colunas da própria
+  pedaleira usa-os (747 de 913 no firmware 4.02). Depois cada eco passa para a amostra onde encaixa melhor
+  (as colunas da própria pedaleira também põem ecos em qualquer amostra) e os níveis são afinados outra vez,
+  sem deixar que alguns buracos fundos estraguem o resto; quando isso não fica mais fiel, envia o resultado
+  da procura. O firmware carrega ambos da mesma forma, mas ainda não foi medido numa pedaleira: baixe
+  primeiro o volume e carregue-a num espaço de que não precise.
+- **Closer 0.4**: a *Closer* das primeiras versões (até à 0.4.0). Procura a partir dos ajustes do original,
+  dentro dos mesmos filtros (os três vazios ficam vazios), por isso é mais rápida mas menos fiel. Com quatro
+  IRs reais, de 1.01 a 1.12 dB do IR contra 0.69 a 0.96 dB da *Closer* (média, 60 Hz-10 kHz).
+- **Keep the silence** (manter o silêncio): como a *Closer* antes da afinação, mas um IR RAW mantém o silêncio do início
   (até 5 ms). Serve para misturar na pedaleira dois IRs da mesma sessão. Um IR sem esse silêncio (MPT) é
-  convertido como na Experimental. Os mesmos cuidados se aplicam.
+  convertido como nessa procura. Os mesmos cuidados se aplicam.
 
 O silêncio no início de um IR RAW está lá de propósito: é o tempo que o som levou até ao microfone (cerca de
 1 ms por cada 34 cm), para que IRs da mesma sessão se misturem como os microfones reais. A própria GT-1000
