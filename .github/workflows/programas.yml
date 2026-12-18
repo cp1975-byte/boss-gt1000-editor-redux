@@ -130,6 +130,7 @@ jobs:
 
   # Each package is installed by its own system, which also has to find the libraries it asks for:
   # ir-compare first, so that it can't lean on the editor's.
+  # Its window asks for 24-bit colour, as on a desktop (openSUSE's xvfb-run starts with less).
   instalar:
     name: instalar (${{ matrix.image }})
     needs: criar
@@ -159,7 +160,7 @@ jobs:
         run: >
           docker run --rm --shm-size=1g -e DEBIAN_FRONTEND -e LC_ALL=C.UTF-8 -v "$PWD:/project" -w /project "${{ matrix.image }}"
           sh -ec "$PREPARE;
-          $INSTALL ./boss-gt1000-ir-compare[-_]*.$KIND; test -f /usr/share/applications/boss-gt1000-ir-compare.desktop; xvfb-run -a python3 ci/smoke_compare.py /usr/bin/boss-gt1000-ir-compare;
+          $INSTALL ./boss-gt1000-ir-compare[-_]*.$KIND; test -f /usr/share/applications/boss-gt1000-ir-compare.desktop; xvfb-run -a -s '-screen 0 1600x1000x24' python3 ci/smoke_compare.py /usr/bin/boss-gt1000-ir-compare;
           $INSTALL ./boss-gt1000-editor-redux[-_]*.$KIND; test -f /usr/share/applications/boss-gt1000-editor-redux.desktop; xvfb-run -a python3 ci/smoke.py /usr/bin/boss-gt1000-editor-redux"
 
   publicar:
