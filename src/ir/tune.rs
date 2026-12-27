@@ -478,7 +478,6 @@ pub(super) fn tune(job: &Job, sent: &[f32], x: &[f64], rate: f64, goal: Option<&
     for s in starts {
         let out = refine(job, &p, s, sent, level)?;
         let off = apart(&out, x, rate);
-        println!("   try {off:.2}");
         if off < best.0 {
             best = (off, out);
         }
