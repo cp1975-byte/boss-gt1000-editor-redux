@@ -65,8 +65,8 @@ supprimé ensuite. Les quelques messages du programme lui-même sont en anglais.
 |---|---|---|---|
 | Ouverture, fichiers et conversion d'IR, avec une page de test automatique | oui | oui | oui |
 | Ouvert par une personne avec l'éditeur officiel | oui | oui | pas encore |
-| Lire les patches d'une GT-1000 | oui | pas encore | pas encore |
-| Charger un IR dans la GT-1000 | oui | pas encore | pas encore |
+| Lire les patches d'une GT-1000 | oui | oui | pas encore |
+| Charger un IR dans la GT-1000 | oui | oui | pas encore |
 | Ouvrir la boutique de sons | oui | pas encore | pas encore |
 | Se connecter à la boutique, télécharger et envoyer des sons | pas encore | pas encore | pas encore |
 | Enregistrer un patch dans la GT-1000 | pas encore | pas encore | pas encore |

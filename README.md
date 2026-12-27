@@ -63,8 +63,8 @@ editor's interface from it and keeps that in its own folder, so the file can be 
 |---|---|---|---|
 | Opening, files and IR conversion, with an automatic test page | yes | yes | yes |
 | Opened by a person with the official editor | yes | yes | not yet |
-| Reading the patches of a GT-1000 | yes | not yet | not yet |
-| Loading an IR into the GT-1000 | yes | not yet | not yet |
+| Reading the patches of a GT-1000 | yes | yes | not yet |
+| Loading an IR into the GT-1000 | yes | yes | not yet |
 | Opening the tone shop | yes | not yet | not yet |
 | Signing in to the shop, downloading and uploading tones | not yet | not yet | not yet |
 | Writing a patch to the GT-1000 | not yet | not yet | not yet |
