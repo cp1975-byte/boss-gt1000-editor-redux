@@ -165,6 +165,8 @@ de firmware à chaque fois ; aucun n'est dans le code. Il ne fait pas partie de 
 
 Les détails sont dans [MECHANICS.md](MECHANICS.md) (en anglais).
 
+Ce que chaque mode de sortie (AIRD OUTPUT SELECT) fait au son, en courbes : [docs/output-modes.md](docs/output-modes.md) (en anglais).
+
 ## Compiler depuis le code
 
 Avec [Rust](https://rustup.rs) installé : `cargo build --release`. Le programme se trouve dans
