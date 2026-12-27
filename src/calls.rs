@@ -32,9 +32,9 @@ pub const SILENCE: &str = "\u{2022} Keep the silence: like Closer before its las
     microphones did. It leaves out the four resonances, which can't start late, so it may sound a\n\
     little less like the IR. Turn the volume down first.";
 #[cfg(target_os = "linux")]
-pub const LONG: &str = "\u{2022} Up to 20 ms: like Closer, but the echoes reach 20 ms instead of 10.4, and at least 8 of the 32\n\
+pub const LONG: &str = "\u{2022} Up to 20 ms: like Closer, but the echoes reach 20 ms instead of 10.4, and at least 4 of the 32\n\
     always come after 10.4 ms. For IRs with sound that late (room, far microphones). The unit's own\n\
-    cabinets stop at 11.5 ms and this wasn't tried on a unit: turn the volume down first.";
+    cabinets stop at 11.5 ms and this wasn't measured on a unit: turn the volume down first.";
 pub const SHOP: &str = "bosstoneexchange.com";
 /// The block library's button and window, and its ready-made blocks, added to the interface.
 pub const BLOCK_LIBRARY: &str = concat!(include_str!("ready_blocks.js"), include_str!("blocks.js"));

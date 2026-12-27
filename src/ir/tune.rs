@@ -88,6 +88,78 @@ impl Problem {
         (db, dry)
     }
 
+    /// `sound` (at `RATE`) at each point.
+    fn hear(&self, sound: &[f64]) -> Vec<Complex> {
+        let at = |w: &f64| {
+            sound.iter().enumerate().fold(Complex { re: 0.0, im: 0.0 }, |sum, (n, v)| {
+                let (sn, cs) = (w * n as f64).sin_cos();
+                Complex { re: sum.re + v * cs, im: sum.im - v * sn }
+            })
+        };
+        self.turns.iter().map(at).collect()
+    }
+
+    /// `count` echoes on any sample, with the resonances, that come close to `sound`: each time the
+    /// one that helps most. Points count in proportion to how loud they are, less and less from
+    /// `quiet` dB under the loudest. At least `late` echoes come after `ECHO_SPAN`.
+    fn choose(&self, sound: &[Complex], quiet: f64, count: usize, late: usize) -> Option<State> {
+        let power = |c: &Complex| c.re * c.re + c.im * c.im;
+        let floor = sound.iter().map(power).fold(0.0, f64::max) * 10f64.powf(-quiet / 10.0);
+        let weight: Vec<f64> = sound.iter().map(|c| 1.0 / (power(c) + floor).sqrt()).collect();
+        // Real parts then imaginary parts, weighted.
+        let row = |v: &dyn Fn(usize) -> Complex| -> Vec<f64> {
+            let all: Vec<Complex> = (0..self.n()).map(v).collect();
+            all.iter().zip(&weight).map(|(c, w)| c.re * w).chain(all.iter().zip(&weight).map(|(c, w)| c.im * w)).collect()
+        };
+        let dot = |a: &[f64], b: &[f64]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f64>();
+        let echo = |k: usize| row(&|i| cmul(Complex { re: self.wave[k][i].1, im: -self.wave[k][i].0 }, self.filter[i]));
+        let span = self.wave.len();
+        let parts: Vec<Vec<f64>> = (0..span).map(echo).chain((0..4).map(|j| row(&|i| cmul(self.rings[j][i], self.filter[i])))).collect();
+        let wanted = row(&|i| sound[i]);
+
+        let size: Vec<f64> = parts.iter().map(|p| dot(p, p)).collect();
+        // What of each part, and of the sound, the chosen ones don't cover yet.
+        let mut own = size.clone();
+        let mut missing: Vec<f64> = parts.iter().map(|p| dot(p, &wanted)).collect();
+        let mut chosen: Vec<usize> = Vec::new();
+        let mut basis: Vec<Vec<f64>> = Vec::new();
+        for step in 0..count + 4 {
+            let k = if step < 4 {
+                span + step
+            } else {
+                let owed = late.saturating_sub(chosen.iter().filter(|k| (ECHO_SPAN..span).contains(k)).count());
+                let from = if owed > 0 && count + 4 - step <= owed { ECHO_SPAN } else { 0 };
+                let helps = |k: usize| missing[k] * missing[k] / own[k].max(1e-6 * size[k]);
+                (from..span).filter(|k| !chosen.contains(k)).max_by(|a, b| helps(*a).total_cmp(&helps(*b)))?
+            };
+            let mut q = parts[k].clone();
+            for b in &basis {
+                let along = dot(b, &q);
+                q.iter_mut().zip(b).for_each(|(q, b)| *q -= along * b);
+            }
+            let length = dot(&q, &q).sqrt().max(1e-12);
+            q.iter_mut().for_each(|v| *v /= length);
+            let left = dot(&q, &wanted);
+            for (j, p) in parts.iter().enumerate() {
+                let along = dot(&q, p);
+                own[j] -= along * along;
+                missing[j] -= along * left;
+            }
+            chosen.push(k);
+            basis.push(q);
+        }
+        // All levels together; the small addition keeps near-copies from cancelling each other.
+        let mut a: Vec<Vec<f64>> = chosen.iter().map(|i| chosen.iter().map(|j| dot(&parts[*i], &parts[*j])).collect()).collect();
+        for (i, row) in a.iter_mut().enumerate() {
+            row[i] += 1e-6 * size[0];
+        }
+        let levels = gauss(a, chosen.iter().map(|k| dot(&parts[*k], &wanted)).collect())?;
+        let x = levels[4..].iter().chain(&levels[..4]).copied().chain([0.0]).collect();
+        let mut s = State { places: chosen[4..].to_vec(), x };
+        clamp(&mut s);
+        Some(s)
+    }
+
     fn smooth(&self, v: &[f64]) -> Vec<f64> {
         self.window.iter().map(|&(a, b)| v[a..=b].iter().sum::<f64>() / (b - a + 1) as f64).collect()
     }
@@ -203,6 +275,8 @@ impl Problem {
 /// Differences up to this many dB count as their square, bigger ones only in proportion, so that a
 /// few deep notches or the steep fall above the cabinet's top don't pull the rest away.
 const ROBUST: f64 = 1.0;
+/// The 20 ms way chooses its echoes once for each of these (dB under the loudest pitch).
+const QUIETS: [f64; 5] = [15.0, 20.0, 25.0, 30.0, 35.0];
 
 /// How far off a fit is: the sum of the differences counted as `ROBUST` says (Huber).
 fn loss(res: &[f64]) -> f64 {
@@ -323,7 +397,11 @@ fn low_level(p: &Problem, s: &State) -> f64 {
 
 /// Starts from `sent` (the experimental way's 119 numbers) and the recording `x` at `rate`, and
 /// returns new 119 numbers.
-pub(super) fn tune(job: &Job, sent: &[f32], x: &[f64], rate: f64) -> Result<Vec<f32>, Refused> {
+///
+/// The 20 ms way also gives the recording as `goal` (minimum phase, at `RATE`). Only the filters and
+/// resonances' pitches of `sent` are kept then: the echoes are chosen again among all samples, a few
+/// times, and the closest result is sent. `sent` itself counts too when enough of its echoes are late.
+pub(super) fn tune(job: &Job, sent: &[f32], x: &[f64], rate: f64, goal: Option<&[f64]>) -> Result<Vec<f32>, Refused> {
     if sent.len() < 57 || (sent.len() - 55) % 2 != 0 {
         return Err(Refused::Unsupported);
     }
@@ -374,8 +452,45 @@ pub(super) fn tune(job: &Job, sent: &[f32], x: &[f64], rate: f64) -> Result<Vec<
     let p = Problem { wave: (0..span).map(|n| p.turns.iter().map(|w| (w * n as f64).sin_cos()).collect()).collect(), ..p };
     let stop = || if job.cancelled.load(Relaxed) { Err(Refused::Cancelled) } else { Ok(()) };
 
-    let mut s = State { places, x: levels.into_iter().chain(ring_levels).chain([0.0]).collect() };
-    let level = low_level(&p, &s);
+    let first = State { places, x: levels.into_iter().chain(ring_levels).chain([0.0]).collect() };
+    let level = low_level(&p, &first);
+    // Never further from the recording than where it started, measured another way than the
+    // search's own (as the closer search keeps the original's result when it finds nothing better).
+    let mut best = (apart(sent, x, rate), sent.to_vec());
+    let mut starts = Vec::new();
+    if let Some(goal) = goal {
+        // `sent` counts only when enough of its own echoes are late.
+        let enough = first.places.iter().filter(|k| **k >= ECHO_SPAN).count() >= job.way.late();
+        if !enough {
+            best = (f64::INFINITY, Vec::new());
+        }
+        let sound = p.hear(goal);
+        for quiet in QUIETS {
+            stop()?;
+            starts.extend(p.choose(&sound, quiet, first.places.len(), job.way.late()));
+        }
+        if enough {
+            starts.push(first);
+        }
+    } else {
+        starts.push(first);
+    }
+    for s in starts {
+        let out = refine(job, &p, s, sent, level)?;
+        let off = apart(&out, x, rate);
+        println!("   try {off:.2}");
+        if off < best.0 {
+            best = (off, out);
+        }
+    }
+    if best.1.is_empty() { Err(Refused::Unsupported) } else { Ok(best.1) }
+}
+
+/// Tunes the levels and moves the echoes from where `s` has them, and returns the 119 numbers,
+/// with the filters of `sent` and `level` dB at 200-300 Hz.
+fn refine(job: &Job, p: &Problem, mut s: State, sent: &[f32], level: f64) -> Result<Vec<f32>, Refused> {
+    let span = job.way.span();
+    let stop = || if job.cancelled.load(Relaxed) { Err(Refused::Cancelled) } else { Ok(()) };
     // The recording's own level is not the unit's: start from the offset that matches best.
     {
         let (db, _) = p.model(&s);
@@ -410,7 +525,6 @@ pub(super) fn tune(job: &Job, sent: &[f32], x: &[f64], rate: f64) -> Result<Vec<
                     .map(|&place| {
                         let mut t = State { places: s.places.clone(), x: s.x.clone() };
                         t.places[k] = place;
-                        let p = &p;
                         scope.spawn(move || (p.solve_levels(&mut t, 4), t))
                     })
                     .collect();
@@ -436,7 +550,7 @@ pub(super) fn tune(job: &Job, sent: &[f32], x: &[f64], rate: f64) -> Result<Vec<
 
     // Back to the experimental way's level, then to the unit's layout.
     let e = s.places.len();
-    let scale = 10f64.powf((level - low_level(&p, &s)) / 20.0);
+    let scale = 10f64.powf((level - low_level(p, &s)) / 20.0);
     s.x[..e + 4].iter_mut().for_each(|v| *v *= scale);
     clamp(&mut s);
     let mut out: Vec<f32> = sent[..55].to_vec();
@@ -447,10 +561,5 @@ pub(super) fn tune(job: &Job, sent: &[f32], x: &[f64], rate: f64) -> Result<Vec<
     echoes.sort_by_key(|(p, _)| *p);
     out.extend(echoes.iter().map(|(_, l)| *l as f32));
     out.extend(echoes.iter().map(|(p, _)| (*p as f64 / 16384.0) as f32));
-    // Never further from the recording than where it started, measured another way than the
-    // search's own (as the closer search keeps the original's result when it finds nothing better).
-    if apart(&out, x, rate) >= apart(sent, x, rate) {
-        return Ok(sent.to_vec());
-    }
     Ok(out)
 }

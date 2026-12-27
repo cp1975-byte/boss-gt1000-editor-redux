@@ -1145,7 +1145,7 @@
   {
    "name": "Echoes after sample 998, at least",
    "group": "IR conversion up to 20 ms (own)",
-   "value": 8,
+   "value": 4,
    "unit": "of 32",
    "estimated": true
   }

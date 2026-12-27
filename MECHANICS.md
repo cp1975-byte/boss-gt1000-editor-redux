@@ -493,28 +493,31 @@ as in the original. It can't be kept cleanly in those numbers:
 
 ### Echoes up to 20 ms (own choice)
 
-*Up to 20 ms* is the closer conversion with its echo limit moved from sample 999 to 1920 (20 ms at 96 kHz), in
-the search and in the tuning. The 119 numbers have room for it: an echo's place is sent as sample / 16384.
+*Up to 20 ms* starts, like *Closer*, from the 119 numbers *Experimental* sends, and keeps their filters and the
+resonances' pitches. The echoes are chosen again (`src/ir/tune.rs`), on any sample below 1920 (20 ms at 96 kHz)
+instead of 999. The 119 numbers have room for it: an echo's place is sent as sample / 16384.
 
-- At least 8 of the 32 echoes come after sample 998 (10.4 ms). Without that rule, one of the recordings below
-  ended at 4.5 ms: the search only goes late when it helps. The tuning doesn't bring them back.
-- It never falls back on the original's or *Closer*'s result, whose echoes end sooner. Its own is remembered apart.
-- **Whether the unit plays an echo that late isn't known.** The factory records stop at sample 1107 (11.5 ms),
-  so the delay line is at least that long; its real length wasn't found. A unit with a shorter one could leave
-  the late echoes out or play them at another time.
-- The resonances already ring for up to 230 ms in every way; this is only about the echoes.
+- Choosing: one echo at a time, each time the one that helps most, all levels worked out together, against the
+  recording made minimum phase, at the tuning's 400 pitches. Pitches count in proportion to how loud they are,
+  less and less below a limit. It is done five times, with that limit 15, 20, 25, 30 and 35 dB under the loudest
+  pitch, each result is tuned like *Closer*, and the closest by the tuning's last measure is sent.
+- At least 4 of the 32 echoes come after sample 998 (10.4 ms), and the tuning doesn't bring them back.
+- When the result is still further than 1.2 dB from the recording, the filters are searched again for echoes up to
+  1920, and the closer of the two is sent. That is for recordings with a lot of late sound.
+- It can come out further off than *Closer*, because of the late echoes: it is meant for those who want them.
+- **Whether the unit plays an echo that late hasn't been measured.** The factory records stop at sample 1107
+  (11.5 ms), so the delay line is at least that long; its real length wasn't found. A unit with a shorter one
+  could leave the late echoes out or play them at another time. One person loaded an IR made this way on a unit
+  and reports that it works, by ear.
 
-Computed for three recordings made for this test, not real cabinets (48 kHz, 24-bit; mean difference in dB, 60 Hz
-to 10 kHz, and last echo):
+Computed (mean difference in dB, 60 Hz to 10 kHz, 1500 pitches, and last echo). The first is a real cabinet (96
+kHz, 24-bit); the others were made for this test (48 kHz, 24-bit):
 
-| Recording | Closer | Up to 20 ms, no rule | Up to 20 ms, at least 8 late |
-|---|---|---|---|
-| Reflections up to 3.3 ms | 0.35, 9.8 ms | 0.26, 4.5 ms | 0.34, 19.2 ms |
-| Reflections up to 2.6 ms | 0.29, 9.0 ms | 0.25, 16.4 ms | 0.29, 20.0 ms |
-| Reflections up to 17.5 ms | 1.94, 10.4 ms | 0.72, 19.2 ms | 0.72, 19.2 ms |
-
-So it helps when the recording has sound after 10 ms, and gains little otherwise. It took about 1.5 times as long
-as *Closer* (89 to 97 s against 56 to 67 s on two processors).
+| Recording | Closer | Up to 20 ms |
+|---|---|---|
+| YA BGNR 412 V30 57-1 | 0.97, 9.8 ms | 0.85, 19.7 ms |
+| Made up, reflections up to 3.3 ms | 0.35, 9.8 ms | 0.40, 18.0 ms |
+| Made up, reflections up to 17.5 ms | 1.94, 10.4 ms | 0.72, 19.2 ms |
 
 ### Keeping the silence (own choice)
 

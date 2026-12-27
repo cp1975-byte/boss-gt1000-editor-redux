@@ -142,8 +142,8 @@ vous choisissez un `.wav`, il y a cinq façons de la faire :
   (jusqu'à 5 ms). Elle sert à mélanger sur le pédalier deux IR d'une même session. Un IR sans ce silence
   (MPT) est converti comme par cette recherche. Les mêmes précautions s'appliquent.
 - **Up to 20 ms** (jusqu'à 20 ms) : comme *Closer*, mais les échos vont jusqu'à 20 ms au lieu de 10.4 ms, et au
-  moins 8 des 32 viennent toujours après 10.4 ms. Pour les IR qui ont du son aussi tard (pièce, micros
-  éloignés) ; avec un micro proche, on gagne peu. Elle prend environ moitié plus de temps. Les baffles de
+  moins 4 des 32 viennent toujours après 10.4 ms. Pour les IR qui ont du son aussi tard (pièce, micros
+  éloignés) ; avec un micro proche, on gagne peu. Elle prend un peu plus de temps, et environ trois fois plus pour un IR avec beaucoup de son tardif. Les baffles de
   l'appareil s'arrêtent à 11.5 ms, donc **on ne sait pas s'il joue des échos plus tardifs** : baissez d'abord le
   volume et chargez-le dans un emplacement dont vous n'avez pas besoin.
 

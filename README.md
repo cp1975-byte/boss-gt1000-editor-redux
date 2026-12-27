@@ -133,9 +133,9 @@ choose a `.wav`, there are five ways to make it:
 - **Keep the silence**: like *Closer* before its tuning, but a RAW IR keeps the silence at its start (up to 5 ms).
   Use it to mix two IRs from the same session on the unit. An IR without that silence (MPT) is converted
   as by that search. The same precautions apply.
-- **Up to 20 ms**: like *Closer*, but the echoes reach 20 ms instead of 10.4 ms, and at least 8 of the 32 always
+- **Up to 20 ms**: like *Closer*, but the echoes reach 20 ms instead of 10.4 ms, and at least 4 of the 32 always
   come after 10.4 ms. For IRs with sound that late (room, far microphones); a close microphone gains little. It
-  takes about half as long again. The unit's own cabinets stop at 11.5 ms, so **whether the unit plays echoes
+  takes a little longer, and about three times as long for an IR with a lot of late sound. The unit's own cabinets stop at 11.5 ms, so **whether the unit plays echoes
   later than that isn't known**: turn the volume down first, and load it into a slot you don't need.
 
 The silence at the start of a RAW IR is there on purpose: it is the time the sound took to reach the

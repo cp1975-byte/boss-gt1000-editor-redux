@@ -138,9 +138,9 @@ A GT-1000 não guarda o IR: guarda uma imitação feita com filtros, ressonânci
 - **Keep the silence** (manter o silêncio): como a *Closer* antes da afinação, mas um IR RAW mantém o silêncio do início
   (até 5 ms). Serve para misturar na pedaleira dois IRs da mesma sessão. Um IR sem esse silêncio (MPT) é
   convertido como nessa procura. Os mesmos cuidados se aplicam.
-- **Up to 20 ms** (até 20 ms): como a *Closer*, mas os ecos chegam aos 20 ms em vez de 10.4 ms, e pelo menos 8
+- **Up to 20 ms** (até 20 ms): como a *Closer*, mas os ecos chegam aos 20 ms em vez de 10.4 ms, e pelo menos 4
   dos 32 ficam sempre depois dos 10.4 ms. Serve para IRs com som tão tarde (sala, microfones afastados); com o
-  microfone perto ganha-se pouco. Demora cerca de mais metade do tempo. As colunas da própria pedaleira param
+  microfone perto ganha-se pouco. Demora um pouco mais, e cerca do triplo num IR com muito som tardio. As colunas da própria pedaleira param
   nos 11.5 ms, por isso **não se sabe se ela toca ecos mais tarde do que isso**: baixe o volume primeiro e
   carregue-o num lugar de que não precise.
 

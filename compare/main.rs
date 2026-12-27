@@ -43,7 +43,7 @@ const WAYS: [(&str, ir::Way, &str); 5] = [
     ("Closer", ir::Way::Closer, "a longer search with all filters, then every echo on its best sample and the levels tuned"),
     ("Closer 0.4", ir::Way::EarlyCloser, "the Closer of 0.4.0 and before: searches longer, same filters as the original"),
     ("Keep the silence", ir::Way::KeepSilence, "like Closer before its last step, keeping a RAW IR's silence"),
-    ("Up to 20 ms", ir::Way::Long, "like Closer, with echoes up to 20 ms and at least 8 of the 32 after 10.4 ms"),
+    ("Up to 20 ms", ir::Way::Long, "like Closer, with echoes up to 20 ms and at least 4 of the 32 after 10.4 ms"),
 ];
 const COLORS: [Color32; 5] = [
     Color32::from_rgb(120, 220, 110),

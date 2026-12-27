@@ -138,9 +138,9 @@ hay cinco maneras de hacerla:
 - **Keep the silence** (mantener el silencio): como *Closer* antes del ajuste, pero un IR RAW mantiene el silencio del
   principio (hasta 5 ms). Sirve para mezclar en la pedalera dos IR de la misma sesión. Un IR sin ese
   silencio (MPT) se convierte como en esa búsqueda. Se aplican las mismas precauciones.
-- **Up to 20 ms** (hasta 20 ms): como *Closer*, pero los ecos llegan a 20 ms en vez de 10.4 ms, y al menos 8 de
+- **Up to 20 ms** (hasta 20 ms): como *Closer*, pero los ecos llegan a 20 ms en vez de 10.4 ms, y al menos 4 de
   los 32 quedan siempre después de 10.4 ms. Sirve para IR con sonido tan tarde (sala, micrófonos lejanos); con
-  el micrófono cerca se gana poco. Tarda más o menos la mitad más. Los altavoces de la propia unidad paran en
+  el micrófono cerca se gana poco. Tarda un poco más, y cerca del triple con un IR con mucho sonido tardío. Los altavoces de la propia unidad paran en
   11.5 ms, así que **no se sabe si reproduce ecos más tardíos**: baje el volumen primero y cárguelo en un lugar
   que no necesite.
 

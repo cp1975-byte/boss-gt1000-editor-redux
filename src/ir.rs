@@ -41,7 +41,9 @@ const ECHO_SPAN: usize = 999;
 /// The 20 ms way's echoes stay below this many samples at `RATE` (20 ms), and at least `LATE` of
 /// them come after `ECHO_SPAN`, where the other ways stop.
 const LONG_SPAN: usize = 1920;
-const LATE: usize = 8;
+const LATE: usize = 4;
+/// Further than this from the recording (dB), the 20 ms way searches its filters again.
+const FAR: f64 = 1.2;
 const ECHO_STEP: usize = 7;
 const ECHOES: usize = 32;
 
@@ -165,8 +167,9 @@ pub enum Way {
     KeepSilence,
     /// The closer way of 0.4.0 and before: the closer search alone, inside what the original sends.
     EarlyCloser,
-    /// The closer way with echoes up to 20 ms, some of them always past where the others stop.
-    Long,
+    /// Like the closer way, but every echo is chosen again, up to 20 ms, and some of them always
+    /// come past where the others stop. (5 marked results of its first search, never released.)
+    Long = 6,
 }
 
 impl Way {
@@ -816,13 +819,7 @@ fn convert(job: &Job, input: &Path) -> Result<Vec<u8>, Refused> {
         keep(Way::EarlyCloser, &sent);
         return Ok(bytes(sent));
     }
-    if way == Way::Long {
-        let first = layout(&closer::improve(job, &goal, fit(job, &goal, bright)?, way.span(), true)?);
-        let sent = tune::tune(job, &first, &recording, rate)?;
-        keep(way, &sent);
-        return Ok(bytes(sent));
-    }
-    // The closer way starts from the experimental way's result, found again only if needed.
+    // The closer way and the 20 ms one start from the experimental way's result, found again only if needed.
     let experimental = match remembered(Way::Experimental) {
         Some(sent) => sent,
         None => {
@@ -831,11 +828,20 @@ fn convert(job: &Job, input: &Path) -> Result<Vec<u8>, Refused> {
             sent
         }
     };
-    if way != Way::Closer {
+    if !matches!(way, Way::Closer | Way::Long) {
         return Ok(bytes(experimental));
     }
-    let sent = tune::tune(job, &experimental, &recording, rate)?;
-    keep(Way::Closer, &sent);
+    let mut sent = tune::tune(job, &experimental, &recording, rate, (way == Way::Long).then_some(&goal))?;
+    if way == Way::Long && tune::apart(&sent, &recording, rate) > FAR {
+        // Those filters were chosen for echoes that end sooner; a recording with a lot of late
+        // sound needs its own.
+        let own = layout(&closer::improve(job, &goal, fit(job, &goal, bright)?, LONG_SPAN, true)?);
+        let other = tune::tune(job, &own, &recording, rate, Some(&goal))?;
+        if tune::apart(&other, &recording, rate) < tune::apart(&sent, &recording, rate) {
+            sent = other;
+        }
+    }
+    keep(way, &sent);
     Ok(bytes(sent))
 }
 
@@ -1186,7 +1192,7 @@ mod tests {
         let job = Job { way: Way::Experimental, ..Job::default() };
         let (goal, bright) = target(&x);
         let start = layout(&closer::improve(&job, &goal, fit(&job, &goal, bright).unwrap(), ECHO_SPAN, true).unwrap());
-        let sent = tune::tune(&job, &start, &x, RATE).unwrap();
+        let sent = tune::tune(&job, &start, &x, RATE, None).unwrap();
         assert_eq!(sent.len(), 119);
         assert_eq!(sent[..35], start[..35]);
         assert!(sent.iter().all(|v| v.is_finite()));
