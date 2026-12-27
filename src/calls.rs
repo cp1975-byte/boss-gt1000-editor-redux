@@ -16,18 +16,22 @@ pub const HEIGHT: i32 = 680;
 /// What the interface looks for to know it runs inside a host.
 pub const HOST_MARK: &str = "roland.quattro(Win)";
 /// What the person is told before choosing how a recording is converted.
+#[cfg(target_os = "linux")]
 pub const WAYS: &str = "The GT-1000 doesn't keep the IR: it keeps an imitation of it.\n\n\
     \u{2022} Like the original: the same result as the Windows program.\n\
     \u{2022} Closer: the closest, and the slowest. It searches past the original, also with the three\n\
     filters the Windows program leaves empty (most of the unit's own cabinets use them: 747 of 913),\n\
     then moves each echo to the sample that fits best, as in the unit's own cabinets, and tunes the\n\
     levels again. Turn the volume down first.";
+#[cfg(target_os = "linux")]
 pub const EARLY: &str = "\u{2022} Closer 0.4: the Closer of the first versions (up to 0.4.0). It searches past the original\n\
     but keeps to what the Windows program sends: closer than the original, less than Closer, and quicker.";
+#[cfg(target_os = "linux")]
 pub const SILENCE: &str = "\u{2022} Keep the silence: like Closer before its last step, but a RAW IR keeps the silence at its\n\
     start (the time the sound took to reach the microphone), so IRs from one session line up as their\n\
     microphones did. It leaves out the four resonances, which can't start late, so it may sound a\n\
     little less like the IR. Turn the volume down first.";
+#[cfg(target_os = "linux")]
 pub const LONG: &str = "\u{2022} Up to 20 ms: like Closer, but the echoes reach 20 ms instead of 10.4, and at least 8 of the 32\n\
     always come after 10.4 ms. For IRs with sound that late (room, far microphones). The unit's own\n\
     cabinets stop at 11.5 ms and this wasn't tried on a unit: turn the volume down first.";
