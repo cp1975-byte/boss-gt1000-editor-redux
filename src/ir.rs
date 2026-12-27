@@ -168,8 +168,8 @@ pub enum Way {
     /// The closer way of 0.4.0 and before: the closer search alone, inside what the original sends.
     EarlyCloser,
     /// Like the closer way, but every echo is chosen again, up to 20 ms, and some of them always
-    /// come past where the others stop. (5 marked results of its first search, never released.)
-    Long = 6,
+    /// come past where the others stop. (5 and 6 marked results of its first searches, never released.)
+    Long = 7,
 }
 
 impl Way {
@@ -832,12 +832,12 @@ fn convert(job: &Job, input: &Path) -> Result<Vec<u8>, Refused> {
         return Ok(bytes(experimental));
     }
     let mut sent = tune::tune(job, &experimental, &recording, rate, (way == Way::Long).then_some(&goal))?;
-    if way == Way::Long && tune::apart(&sent, &recording, rate) > FAR {
+    if way == Way::Long && tune::apart(&sent, &recording, rate, false) > FAR {
         // Those filters were chosen for echoes that end sooner; a recording with a lot of late
         // sound needs its own.
         let own = layout(&closer::improve(job, &goal, fit(job, &goal, bright)?, LONG_SPAN, true)?);
         let other = tune::tune(job, &own, &recording, rate, Some(&goal))?;
-        if tune::apart(&other, &recording, rate) < tune::apart(&sent, &recording, rate) {
+        if tune::apart(&other, &recording, rate, true) < tune::apart(&sent, &recording, rate, true) {
             sent = other;
         }
     }
@@ -1241,13 +1241,14 @@ mod tests {
             let (goal, _) = target(&resample(&Job::default(), x.clone(), rate).unwrap());
             for way in [Way::Closer, Way::Long] {
                 let started = std::time::Instant::now();
-                let data = convert(&Job { way, ..Job::default() }, Path::new(name)).unwrap();
+                let known = std::env::var_os("KNOWN").map(PathBuf::from);
+                let data = convert(&Job { way, known, ..Job::default() }, Path::new(name)).unwrap();
                 let sent: Vec<f32> = data.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
                 let at: Vec<usize> = sent[87..].iter().map(|p| (p * 16384.0).round() as usize).collect();
                 let late = at.iter().filter(|p| **p >= ECHO_SPAN).count();
                 println!(
-                    "{name} {way:?}: {:.2} dB from the IR, last echo {:.1} ms, {late} late, {:.4} in time, {:.0} s",
-                    tune::apart(&sent, &x, rate), *at.last().unwrap() as f64 / 96.0,
+                    "{name} {way:?}: {:.2} dB from the IR, {:.2} by ear, last echo {:.1} ms, {late} late, {:.4} in time, {:.0} s",
+                    tune::apart(&sent, &x, rate, false), tune::apart(&sent, &x, rate, true), *at.last().unwrap() as f64 / 96.0,
                     distance(&played(&sent, goal.len()), &goal) / goal.iter().map(|v| v * v).sum::<f64>(),
                     started.elapsed().as_secs_f64()
                 );
