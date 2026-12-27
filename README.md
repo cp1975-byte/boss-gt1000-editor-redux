@@ -115,6 +115,8 @@ Loading into a connected GT-1000 hasn't been tried on a unit yet.
 The GT-1000 doesn't keep the IR: it keeps an imitation made of filters, resonances and echoes. When you
 choose a `.wav`, there are five ways to make it:
 
+<img src="docs/images/ir-conversion.png" alt="The window with the five conversions, each with a line that explains it" width="480">
+
 - **Like the original**: the same result as the Windows program.
 - **Closer**: much closer than the original. It first searches as *Experimental* did (until 0.5.0), using
   the three filters the original always leaves empty in your IRs: most of the unit's own cabinets use them
@@ -146,6 +148,8 @@ To keep it, *Keep the silence* starts the echoes later and leaves out the four r
 start at the beginning. With three real IRs it came about as close to them as *Closer* did in 0.4.0.
 
 ### IR compare (a separate program)
+
+![IR compare: one IR next to what the GT-1000 would play with each conversion](docs/images/ir-compare.png)
 
 `ir-compare` shows, for one `.wav`, what the GT-1000 would play with each of the five conversions next to
 the IR itself, how far apart they are, and, given the firmware `.zip` from the BOSS site, how loud the result
