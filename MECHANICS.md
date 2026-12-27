@@ -347,8 +347,8 @@ Source: the GT-1000 firmware 4.02, read without running it. No code or cabinet d
 - Where the factory records are (found for `ir-compare`, which reads them from the person's firmware file each
   time): in `BG709_C1A_up.bin` (inside `GT-1000_UPA_up.bin`, inside the zip), one after another, 476 bytes each,
   at byte 0x167DBC (address 0x0C267DBC): 972 records, 740 different. Found by their 32 echo times: whole
-  samples below 1300, the first at 0, every 119 numbers. Which record is which SP TYPE, MIC TYPE or position
-  isn't known; the first 728 repeat in blocks of 26.
+  samples below 1300, the first at 0, every 119 numbers. For which is
+  which, see "Which factory record is which", below.
 - Their loudness (average power from 80 Hz to 8 kHz, every octave counting the same, worked out from the
   numbers at 96 kHz): lowest -7.9 dB, middle +0.1 dB, highest +11.8 dB. Their level at 200-300 Hz: middle
   0.0 dB, the same level this program and the original give an IR there. Two of the recordings above
@@ -358,6 +358,115 @@ Source: the GT-1000 firmware 4.02, read without running it. No code or cabinet d
   format, near-maximum randomness, and simple unscrambling reveals no code), so it was not opened: that needs
   the unit's key and would defeat the maker's protection. It could still check or change the numbers before
   they get here.
+
+### Which factory record is which
+
+Read from the code of firmware 4.02 that picks them, without running it: `BG709_C1B_up.bin` from byte 0xE1EC, and
+`BG709_C1A_up.bin` at 0x3A5A0 (cabinet of each amp type), 0x3A7DC (SP TYPE) and 0x3ABB2 (output). **Not checked on
+a unit.** Records count from 0, at byte 0x167DBC.
+
+| AIRD OUTPUT SELECT | Record |
+|---|---|
+| LINE/PHONES, RECORDING | 858 + 3 x cabinet + MIC DISTANCE (SHORT 0, MEDIUM 1, LONG 2) |
+| Any other except USER 1 and 2 | 26 x group + cabinet |
+| USER 1, USER 2 | not in this table: read from 0x60AD0000, 40 records each |
+
+- 33 groups x 26 cabinets are the first 858 records; 38 cabinets x 3 distances are the other 114.
+- So only the last 114 are cabinets as heard when recording. The first 858 are made to be played through the
+  speaker of a real amp. The counts and loudness of all 972 above mix both kinds.
+- MIC TYPE isn't in the records: it has filters of its own. How MIC POSITION is applied wasn't followed.
+- LINE/PHONES always uses the ORIGINAL cabinet of the amp type; the modes for real amps do too.
+- Cabinets 10 and 15 have the same records, and so do 16 and 31.
+- SP TYPE USER 1 to 16 are cabinets 38 to 53, a person's own IRs.
+
+| Cabinet | SP TYPE | ORIGINAL of |
+|---|---|---|
+| 0 | 2x12" 4 | DIAMOND AMP |
+| 1 | 4x10" 2 | TWEED COMBO |
+| 2 | 2x12" 5 | BOUTIQUE, X-CRUNCH, MATCH COMBO |
+| 3 | 1x12" 2 | DELUXE COMBO |
+| 4 | | TRANSPARENT |
+| 5 | 2x12" 2 | JC-120 |
+| 6 | | NATURAL |
+| 7 | 4x12" 2 | BRIT STACK |
+| 8 | 4x12" 3 | RECTI STACK |
+| 9 | 2x12" 3 | TWIN COMBO |
+| 10 | | SUPREME, MAXIMUM, JUGGERNAUT, X-HI GAIN, X-MODDED |
+| 11 | | BG COMBO |
+| 12 | 4x12" 4 | ORNG STACK |
+| 13 | 4x12" 5 | BGNR UB METAL |
+| 14 | | X-ULTRA |
+| 15 | | X-OPTIMA |
+| 16 | | X-TITAN |
+| 17 | | NATURAL BASS |
+| 18 | | X-DRIVE BASS |
+| 19 | | CONCERT |
+| 20 | | STUDIO BASS |
+| 21 | | SILVER TUBE |
+| 22 | | CLASSIC BLUE |
+| 23 | | SOLID STACK |
+| 24 | | FAT TUBE |
+| 25 | | DARK DRV |
+| 26 | 1x8" | |
+| 27 | 1x10" | |
+| 28 | 1x12" | |
+| 29 | 2x12" | |
+| 30 | 4x10" | |
+| 31 | 4x12" | |
+| 32 | 8x12" | |
+| 33 | B1x15" | |
+| 34 | B1x18" | |
+| 35 | B2x15" | |
+| 36 | B4x10" | |
+| 37 | B8x10" | |
+
+Groups 4 and 5 (WAZA Amp 412) use cabinet 2 for the amp types whose ORIGINAL is 0, 1, 7 or 10.
+
+| Output | Group |
+|---|---|
+| LINE/PHONES | 33 |
+| RECORDING | 34 |
+| JC-120 RETURN | 1 |
+| JC-120 INPUT | 0 |
+| Blues Cube Tour410 RETURN | 7 |
+| Blues Cube Tour410 INPUT | 6 |
+| Blues Cube Artist212 RETURN | 9 |
+| Blues Cube Artist212 INPUT | 8 |
+| WAZA Amp 412 RETURN | 5 |
+| WAZA Amp 412 INPUT | 4 |
+| WAZA Amp 212 RETURN | 3 |
+| WAZA Amp 212 INPUT | 2 |
+| KATANA-100/212 RETURN | 15 |
+| KATANA-100/212 INPUT | 14 |
+| KATANA-100 RETURN | 13 |
+| KATANA-100 INPUT | 12 |
+| TUBE COMBO 212 RETURN | 19 |
+| TUBE COMBO 212 INPUT | 18 |
+| TUBE COMBO 112 RETURN | 17 |
+| TUBE COMBO 112 INPUT | 16 |
+| TUBE STACK 412 RETURN | 11 |
+| TUBE STACK 412 INPUT | 10 |
+| USER 1 | 35 |
+| USER 2 | 36 |
+| KATANA-50 INPUT | 20 |
+| NEXTONE-Artist RETURN | 21 |
+| NEXTONE-Stage RETURN | 22 |
+| MUSTANG 212 RETURN | 23 |
+| Hot Rod Deluxe RETURN | 17 |
+| Twin Reverb INPUT | 18 |
+| AC30 INPUT | 24 |
+| JCM2000 412 RETURN | 11 |
+| JVM410H 412 RETURN | 25 |
+| Rectifier 412 RETURN | 26 |
+| TriAmp 412 RETURN | 27 |
+| BASS AMP WITH TWEETER | 28 |
+| BASS AMP NO TWEETER | 29 |
+| KATANA-100/212 MkII POWER AMP IN | 32 |
+| KATANA-100 MkII POWER AMP IN | 31 |
+| KATANA-50 MkII POWER AMP IN | 30 |
+| KATANA-100/212 GEN 3 POWER AMP IN | 32 |
+| KATANA-100 GEN 3 POWER AMP IN | 31 |
+| KATANA-50 GEN 3 POWER AMP IN | 30 |
 
 ### RAW and MPT recordings
 
