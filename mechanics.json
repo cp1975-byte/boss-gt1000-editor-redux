@@ -1134,6 +1134,20 @@
    "value": 23,
    "unit": "%",
    "source": "counted in a test build (93479 of 401146)"
+  },
+  {
+   "name": "Echoes stay below",
+   "group": "IR conversion up to 20 ms (own)",
+   "value": 1920,
+   "unit": "samples at 96 kHz",
+   "estimated": true
+  },
+  {
+   "name": "Echoes after sample 998, at least",
+   "group": "IR conversion up to 20 ms (own)",
+   "value": 4,
+   "unit": "of 32",
+   "estimated": true
   }
  ]
 }

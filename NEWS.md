@@ -1,5 +1,37 @@
 # News
 
+## 0.6.0
+
+**English**
+
+- **Up to 20 ms**, a new IR conversion, closer to the real IR than *Closer* with three real cabinets: the mean
+  difference went from 0.87 to 0.77 dB, 0.96 to 0.83 dB and 0.79 to 0.69 dB.
+  - The echoes reach 20 ms instead of 10.4 ms, so more of the cabinet and the room is kept.
+  - It goes by what is heard: each pitch counts for as much as it matters in the sound.
+  - It takes IRs of any length and sample rate.
+- **All five conversions in one window** on Windows and Mac, each with a line that explains it.
+- **Output modes, drawn as curves**: what each AIRD OUTPUT SELECT does to the sound. See
+  [docs/output-modes.md](https://github.com/cp1975-byte/boss-gt1000-editor-redux/blob/main/docs/output-modes.md).
+
+These differences are worked out, not measured on a unit. An earlier build of this conversion was loaded on a
+GT-1000 and reported to work, by ear. Whether the unit plays echoes after 11.5 ms, where its own cabinets stop,
+hasn't been measured: start with the volume low.
+
+**Português**
+
+- **Up to 20 ms** (até 20 ms), uma conversão de IR nova, mais próxima do IR real do que a *Closer* com três colunas
+  reais: a diferença média desceu de 0.87 para 0.77 dB, de 0.96 para 0.83 dB e de 0.79 para 0.69 dB.
+  - Os ecos chegam aos 20 ms em vez de 10.4 ms, por isso guarda mais da coluna e da sala.
+  - Guia-se pelo que se ouve: cada frequência conta pelo peso que tem no som.
+  - Aceita IRs de qualquer duração e sample rate.
+- **As cinco conversões numa só janela** em Windows e Mac, cada uma com uma linha a explicá-la.
+- **Os modos de saída em curvas**: o que cada AIRD OUTPUT SELECT faz ao som. Veja
+  [docs/output-modes.md](https://github.com/cp1975-byte/boss-gt1000-editor-redux/blob/main/docs/output-modes.md#português).
+
+Estas diferenças são calculadas, não medidas numa pedaleira. Uma versão anterior desta conversão foi carregada numa
+GT-1000 e, de ouvido, funciona. Ainda não se mediu se a pedaleira toca ecos depois dos 11.5 ms, onde param as suas
+próprias colunas: comece com o volume baixo.
+
 ## 0.5.1
 
 **English**

@@ -46,6 +46,15 @@ window.onload = function () {
         ', {method: "POST", body: "$$app_storage2\\fstranger\\f1", mode: "no-cors"})<\/script>';
     document.body.appendChild(frame);
 
+    // Windows and macOS: the window with every way to convert an IR. Its answer goes nowhere here.
+    report.ways = true;
+    if (window.$$askWay) {
+        window.$$askWay();
+        var names = Array.from(document.querySelectorAll('[data-way]')).map(function (b) { return b.dataset.way; });
+        document.querySelector('[data-way=long]').click();
+        report.ways = names.join() === 'original,closer,long,early,silence,' && !document.querySelector('[data-way]');
+    }
+
     report.quiet_before_start = heard.length === 0;
     call('app_startevent', 'true');
     call('app_control', 'wavstat:' + JSON.stringify({ path: temp + 'í.wav' }));

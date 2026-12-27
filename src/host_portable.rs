@@ -55,12 +55,16 @@ const SHOP_BRIDGE: &str = r#"(function () {
     window.chrome.webview = { postMessage: function (m) { window.ipc.postMessage(typeof m === 'string' ? m : JSON.stringify(m)); } };
 })();"#;
 
+/// The window with every way to convert an IR.
+const ASK_WAY: &str = include_str!("ways.js");
+
 /// What has to happen on the window's own thread.
 enum Act {
     Deliver,
     Close,
     Leave,
     Ask(Task),
+    Way(Option<Way>),
     Shop(Shop),
     Title(String),
     Front,
@@ -217,6 +221,12 @@ fn interface_view(window: &Window, web: &mut WebContext, calls: Arc<Calls>, live
         .with_user_agent(format!("{AGENT} {HOST_MARK}"))
         .with_initialization_script_for_main_only(BRIDGE.replace("KEY", &key), true)
         .with_initialization_script_for_main_only(BLOCK_LIBRARY, true)
+        .with_initialization_script_for_main_only(ASK_WAY, true)
+        .with_ipc_handler(|message| {
+            if let (true, Some(name)) = (message.uri().to_string().starts_with(HERE), message.body().strip_prefix("way:")) {
+                soon(Act::Way(way_named(name)));
+            }
+        })
         .with_custom_protocol(SCHEME.into(), move |_, request| serve(&calls, &live, &ui, &key, request))
         .with_document_title_changed_handler(|title| soon(Act::Title(title)))
         // Web addresses never replace the interface.
@@ -292,7 +302,7 @@ fn reach(uri: &str) -> Result<(), i32> {
 }
 
 /// Shows the open or save dialog; nothing when the person cancels.
-fn choose(window: &Window, calls: &Calls, live: &Live, config: &Path, task: &Task) -> Option<PathBuf> {
+fn choose(window: &Window, live: &Live, config: &Path, task: &Task) -> Option<PathBuf> {
     let memory = config.join("last-folder");
     let last = std::fs::read_to_string(&memory).ok().map(PathBuf::from).filter(|p| p.is_dir());
     let mut dialog = rfd::FileDialog::new().set_parent(window);
@@ -314,41 +324,18 @@ fn choose(window: &Window, calls: &Calls, live: &Live, config: &Path, task: &Tas
     if let Some(dir) = chosen.parent() {
         let _ = files::replace(&memory, dir.to_string_lossy().as_bytes());
     }
-    if is_recording(task, &chosen) {
-        *calls.way.lock().unwrap() = ask_how_to_convert(window)?;
-    }
     Some(chosen)
 }
 
-/// How to convert a recording; nothing when the person closed or cancelled a question. The
-/// system's message has room for three buttons, so the other ways are more questions.
-fn ask_how_to_convert(window: &Window) -> Option<Way> {
-    let closer = ask(window, WAYS, "Use the closer conversion?", ["Closer", "Like the original"])?;
-    if !closer {
-        return Some(Way::Original);
-    }
-    let early = ask(window, &EARLY.replace('\n', " "), "Use the Closer of version 0.4?", ["Closer 0.4", "Closer"])?;
-    if early {
-        return Some(Way::EarlyCloser);
-    }
-    let silence = ask(window, &SILENCE.replace('\n', " "), "Keep the silence at the start of a RAW IR?", ["Keep the silence", "Closer"])?;
-    Some(if silence { Way::KeepSilence } else { Way::Closer })
-}
-
-/// Whether the person picked the first of two buttons; nothing when they cancelled.
-fn ask(window: &Window, words: &str, question: &str, [yes, no]: [&str; 2]) -> Option<bool> {
-    use rfd::{MessageButtons, MessageDialogResult};
-    // Windows has fixed names for these buttons.
-    let (words, buttons) = if cfg!(windows) {
-        (format!("{words}\n\n{question}\nYes: {yes}. No: {no}."), MessageButtons::YesNoCancel)
-    } else {
-        (words.to_string(), MessageButtons::YesNoCancelCustom(yes.into(), no.into(), "Cancel".into()))
-    };
-    match rfd::MessageDialog::new().set_parent(window).set_title("Convert IR").set_description(words).set_buttons(buttons).show() {
-        MessageDialogResult::Yes => Some(true),
-        MessageDialogResult::No => Some(false),
-        MessageDialogResult::Custom(s) if s == yes => Some(true),
-        MessageDialogResult::Custom(s) if s == no => Some(false),
+/// The way a message from the window with all of them (ways.js) names; nothing when the person
+/// closed it.
+fn way_named(name: &str) -> Option<Way> {
+    match name {
+        "original" => Some(Way::Original),
+        "closer" => Some(Way::Closer),
+        "long" => Some(Way::Long),
+        "early" => Some(Way::EarlyCloser),
+        "silence" => Some(Way::KeepSilence),
         _ => None,
     }
 }
@@ -442,6 +429,8 @@ pub fn run(Screen(events): Screen, ui: &Path, data: &Path, config: PathBuf, shot
     watch_sleep();
     let mut test = test_run().map(|(script, _)| script);
     let mut leaving = false;
+    // The recording waiting for the person to say how to convert it.
+    let mut recording: Option<(Task, PathBuf)> = None;
 
     events.run(move |event, _, flow| {
         *flow = ControlFlow::Wait;
@@ -462,7 +451,29 @@ pub fn run(Screen(events): Screen, ui: &Path, data: &Path, config: PathBuf, shot
                     }
                 }
                 Act::Deliver => {}
-                Act::Ask(task) => chosen(&task, choose(&window, &calls, &live, &config, &task)),
+                Act::Ask(task) => match choose(&window, &live, &config, &task) {
+                    // The interface hears about the file once the person said how to convert it.
+                    Some(path) if is_recording(&task, &path) => match view.evaluate_script("$$askWay()") {
+                        Ok(()) => {
+                            recording = Some((task, path));
+                            let _ = view.focus();
+                        }
+                        Err(e) => {
+                            eprintln!("convert: {e}");
+                            chosen(&task, None);
+                        }
+                    },
+                    path => chosen(&task, path),
+                },
+                Act::Way(way) => {
+                    if let Some((task, path)) = recording.take() {
+                        let path = way.map(|way| {
+                            *calls.way.lock().unwrap() = way;
+                            path
+                        });
+                        chosen(&task, path);
+                    }
+                }
                 Act::Title(title) => window.set_title(&title),
                 Act::Front => {
                     window.set_minimized(false);

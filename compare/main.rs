@@ -1,4 +1,4 @@
-//! IR compare: a separate program that shows, for one .wav, how close each of the four
+//! IR compare: a separate program that shows, for one .wav, how close each of the five
 //! conversions comes to the IR, and how loud the result is next to the GT-1000's own cabinets.
 //! It uses the editor's own conversion (src/ir.rs) and draws what the unit would play with the
 //! 119 numbers each way sends. Build and run:
@@ -38,20 +38,22 @@ const F_MIN: f32 = 20.0;
 const F_MAX: f32 = 20000.0;
 const POINTS: usize = 256;
 
-const WAYS: [(&str, ir::Way, &str); 4] = [
+const WAYS: [(&str, ir::Way, &str); 5] = [
     ("Like the original", ir::Way::Original, "the same as the Windows program"),
     ("Closer", ir::Way::Closer, "a longer search with all filters, then every echo on its best sample and the levels tuned"),
     ("Closer 0.4", ir::Way::EarlyCloser, "the Closer of 0.4.0 and before: searches longer, same filters as the original"),
     ("Keep the silence", ir::Way::KeepSilence, "like Closer before its last step, keeping a RAW IR's silence"),
+    ("Up to 20 ms", ir::Way::Long, "like Closer, with echoes up to 20 ms and at least 4 of the 32 after 10.4 ms"),
 ];
-const COLORS: [Color32; 4] = [
+const COLORS: [Color32; 5] = [
     Color32::from_rgb(120, 220, 110),
     Color32::from_rgb(240, 200, 80),
     Color32::from_rgb(220, 110, 240),
     Color32::from_rgb(255, 120, 90),
+    Color32::from_rgb(130, 160, 255),
 ];
 /// The quicker ways first.
-const ORDER: [usize; 4] = [0, 2, 1, 3];
+const ORDER: [usize; 5] = [0, 2, 1, 3, 4];
 
 fn pitches() -> Vec<f32> {
     (0..POINTS).map(|i| F_MIN * (F_MAX / F_MIN).powf(i as f32 / (POINTS - 1) as f32)).collect()
@@ -65,7 +67,7 @@ enum State {
 
 type WayMsg = (usize, Result<(Vec<f32>, f32), String>);
 
-/// Converts the IR all four ways in the background. Results are remembered in the temp folder,
+/// Converts the IR all five ways in the background. Results are remembered in the temp folder,
 /// as the editor remembers them, so opening the same IR again is quick.
 fn convert_all(path: PathBuf) -> Receiver<WayMsg> {
     let (tx, rx) = channel();
@@ -127,7 +129,7 @@ struct App {
     loaded: Option<(String, Vec<f32>)>,
     ways: Vec<State>,
     way_rx: Option<Receiver<WayMsg>>,
-    show: [bool; 4],
+    show: [bool; 5],
     msg: String,
     fw_path: String,
     factory: Option<Result<Factory, String>>,
@@ -146,9 +148,9 @@ impl App {
             ir_path: String::new(),
             folder_wavs: Vec::new(),
             loaded: None,
-            ways: (0..4).map(|_| State::Waiting).collect(),
+            ways: (0..WAYS.len()).map(|_| State::Waiting).collect(),
             way_rx: None,
-            show: [true, true, true, false],
+            show: [true, true, true, false, true],
             msg: String::new(),
             fw_path: firmware.or_else(factory::find_firmware).map(|p| p.to_string_lossy().to_string()).unwrap_or_default(),
             factory: None,
@@ -189,7 +191,7 @@ impl App {
                 self.msg = format!("{} ({} samples, {} Hz)", w.name, w.samples.len(), w.rate);
                 self.loaded = Some((w.name.clone(), wav::response(&w, &self.freqs)));
                 self.ir_path = path.to_string_lossy().to_string();
-                self.ways = (0..4).map(|_| State::Waiting).collect();
+                self.ways = (0..WAYS.len()).map(|_| State::Waiting).collect();
                 self.way_rx = Some(convert_all(path.to_path_buf()));
                 self.scan_folder();
             }
@@ -394,7 +396,7 @@ impl App {
         plot(ui, &self.freqs, main_h, -36.0, 18.0, 6.0, &curves);
         ui.add_space(4.0);
         ui.label(egui::RichText::new("Loudness of each factory cabinet (bars) and of your IR (lines)").color(Color32::WHITE));
-        let marks: Vec<(f32, Color32)> = (0..4).filter(|&i| self.show[i]).filter_map(|i| self.loudness(i).map(|(l, _)| (l, COLORS[i]))).collect();
+        let marks: Vec<(f32, Color32)> = (0..WAYS.len()).filter(|&i| self.show[i]).filter_map(|i| self.loudness(i).map(|(l, _)| (l, COLORS[i]))).collect();
         histogram(ui, 120.0, &fv.levels, &marks);
         ui.add_space(6.0);
         let n = fv.levels.len();

@@ -491,6 +491,41 @@ as in the original. It can't be kept cleanly in those numbers:
   be placed later (factory cabinets put them as far as sample 1107), but then the resonances would sound
   before the cabinet itself, or would have to be left out, which makes the imitation less close.
 
+### Echoes up to 20 ms (own choice)
+
+*Up to 20 ms* starts, like *Closer*, from the 119 numbers *Experimental* sends, and keeps their filters and the
+resonances' pitches. The echoes are chosen again (`src/ir/tune.rs`), on any sample below 1920 (20 ms at 96 kHz)
+instead of 999. The 119 numbers have room for it: an echo's place is sent as sample / 16384.
+
+- Choosing: one echo at a time, each time the one that helps most, all levels worked out together, against the
+  recording made minimum phase, at the tuning's 400 pitches. Pitches count in proportion to how loud they are,
+  less and less below a limit. It is done five times, with that limit 15, 20, 25, 30 and 35 dB under the loudest
+  pitch, each result is tuned, and the closest is sent.
+- Tuning: as *Closer*, with two differences. Each pitch counts for as much as is heard of it: loudness grows with
+  the 0.3 power of the intensity (Stevens), with half the A-weighting, on the recording's level smoothed by a third
+  of an octave; the last measure counts the same way. And in each pass every echo, the weakest first, is also tried
+  at the 6 places anywhere below 1920 where it promises to help most.
+- At least 4 of the 32 echoes come after sample 998 (10.4 ms), and the tuning doesn't bring them back.
+- When the result is still further than 1.2 dB from the recording, the filters are searched again for echoes up to
+  1920, and the closer of the two is sent. That is for recordings with a lot of late sound.
+- It can come out further off than *Closer*, because of the late echoes: it is meant for those who want them.
+- **Whether the unit plays an echo that late hasn't been measured.** The factory records stop at sample 1107
+  (11.5 ms), so the delay line is at least that long; its real length wasn't found. A unit with a shorter one
+  could leave the late echoes out or play them at another time. One person loaded an IR made this way on a unit
+  and reports that it works, by ear.
+
+Computed for three real cabinets. *Mean*: difference in dB, 60 Hz to 10 kHz, 256 pitches, as `ir-compare` shows it.
+*Bands*: root mean square difference in dB between the levels in bands as wide as the ear's (ERB), 60 Hz to 5 kHz, a
+measure the conversion doesn't use:
+
+| Recording | Closer: mean, bands | Up to 20 ms: mean, bands | Last echo |
+|---|---|---|---|
+| YA BGNR 412 V30 57-1 (96 kHz, 500 ms) | 0.87, 0.31 | 0.77, 0.22 | 13.4 ms |
+| ML-RX-DJENT-30-57-B (48 kHz, 500 ms) | 0.96, 0.44 | 0.83, 0.15 | 19.0 ms |
+| OH 412 FMAN 57 (48 kHz, 208 ms) | 0.79, 0.21 | 0.69, 0.17 | 20.0 ms |
+
+From 1 to 4 kHz, pitch by pitch, *Closer* is about as close (0.79, 0.81 and 0.76 dB against 0.87, 0.82 and 0.76).
+
 ### Keeping the silence (own choice)
 
 The fourth way, *Keep the silence*, leaves the resonances out so that the silence can be kept:
