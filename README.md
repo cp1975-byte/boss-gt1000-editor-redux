@@ -11,6 +11,8 @@ IR conversion. Nothing of the original editor is included in this project.
 > Independent project, not affiliated with Roland or BOSS. Names belong to their owners. Read the official
 > editor's terms of use before using or sharing this.
 
+![The GT-1000 editor open, with the patch's effect chain and the amp settings](docs/images/editor.png)
+
 ## New in 0.6.0
 
 - **Up to 20 ms**, a new IR conversion, closer to the real IR than *Closer* with three real cabinets: the mean
@@ -92,11 +94,15 @@ noise suppressors, 8 equalizers, 10 delays, 18 master delays, 15 reverbs and 47 
 tremolo, vibe, rotary, detune, octave...). They only use effects the GT-1000 has. Choosing one says what
 it's for; two delays follow the patch's tempo. A ready-made FX changes only its own effect in the block.
 
+![The library of a chorus block, with ready-made blocks like real units](docs/images/library-chorus.png)
+
 66 of them, under **LIKE REAL UNITS**, aim at well-known pedals and racks: the four buttons of the Dimension
 chorus, the Rockman's chorus and echo, tape and drum echoes, classic overdrives and fuzzes, phasers,
 flangers, detuners... MECHANICS.md says which unit each one has in mind and where its numbers come from.
 Where the GT-1000 has its own model of the unit, the block uses it; the others get near with the general
 effects, and won't sound the same. The tape and drum echoes need version 2.00 of the GT-1000 or later.
+
+<img src="docs/images/library-compressor.png" alt="The library of a compressor block" width="480">
 
 All of them are this project's own starting points. Many were guided by the settings in the Fractal blocks
 Leon Todd shares, converted by estimate to the GT-1000's controls. Neither Leon Todd nor the makers of those

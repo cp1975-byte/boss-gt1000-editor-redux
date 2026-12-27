@@ -11,6 +11,8 @@ boutique de sons et la conversion d'IR. Ce projet ne contient rien de l'éditeur
 > Projet indépendant, sans lien avec Roland ni BOSS. Les noms appartiennent à leurs propriétaires. Lisez les
 > conditions d'utilisation de l'éditeur officiel avant d'utiliser ou de partager ce projet.
 
+![L'éditeur de la GT-1000 ouvert, avec la chaîne d'effets du patch et les réglages de l'ampli](docs/images/editor.png)
+
 ## Nouveautés de la 0.6.0
 
 - **Up to 20 ms** (jusqu'à 20 ms), une nouvelle conversion d'IR, plus proche du vrai IR que *Closer* avec trois
@@ -97,12 +99,16 @@ flanger, trémolo, vibe, rotary, detune, octaves...). Ils n'utilisent que des ef
 choisir un dit à quoi il sert ; deux des delays suivent le tempo du patch. Un FX tout prêt ne change que son
 propre effet dans le bloc.
 
+![La bibliothèque d'un bloc de chorus, avec des blocs prêts comme de vrais appareils](docs/images/library-chorus.png)
+
 66 d'entre eux, sous **LIKE REAL UNITS**, visent des pédales et des racks connus : les quatre boutons du
 chorus Dimension, le chorus et l'écho du Rockman, des échos à bande et à tambour, des overdrives et fuzz
 classiques, des phasers, flangers, detuners... MECHANICS.md dit de quelle unité chacun s'inspire et d'où
 viennent ses valeurs. Quand la GT-1000 a son propre modèle de l'unité, le bloc l'utilise ; les autres s'en
 approchent avec les effets généraux et ne sonneront pas pareil. Les échos à bande et à tambour demandent la
 version 2.00 de la GT-1000 ou une plus récente.
+
+<img src="docs/images/library-compressor.png" alt="La bibliothèque d'un bloc de compresseur" width="480">
 
 Tous sont des points de départ faits pour ce projet. Beaucoup ont été guidés par les réglages des blocs pour
 Fractal que partage Leon Todd, convertis par estimation vers les commandes de la GT-1000. Ni Leon Todd ni les
