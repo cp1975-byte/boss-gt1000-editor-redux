@@ -11,23 +11,19 @@ a conversão de IR. Nada do editor original vem neste projeto.
 > Projeto independente, sem ligação à Roland nem à BOSS. Os nomes são dos seus donos. Leia os termos de
 > utilização do editor oficial antes de usar ou partilhar.
 
-## Novidades da 0.5.1
+## Novidades da 0.6.0
 
-- A **Closer 0.4** fica no lugar da *Experimental*: a *Closer* das primeiras versões (até à 0.4.0), para
-  quem gostava dela. A *Closer* continua a partir da mesma procura que a *Experimental* fazia.
-- **Conversão mais rápida**: a *Closer* e a *Keep the silence* demoram cerca de metade, com o mesmo resultado
-  até ao último algarismo (experimentado com cinco IRs).
+- **Up to 20 ms** (até 20 ms), uma conversão de IR nova, mais próxima do IR real do que a *Closer* com três colunas
+  reais: a diferença média desceu de 0.87 para 0.77 dB, de 0.96 para 0.83 dB e de 0.79 para 0.69 dB.
+  - Os ecos chegam aos 20 ms em vez de 10.4 ms, por isso guarda mais da coluna e da sala.
+  - Guia-se pelo que se ouve: cada frequência conta pelo peso que tem no som.
+  - Aceita IRs de qualquer duração e sample rate.
+- **As cinco conversões numa só janela** em Windows e Mac, cada uma com uma linha a explicá-la.
+- **Os modos de saída em curvas**: o que cada AIRD OUTPUT SELECT faz ao som. Veja
+  [docs/output-modes.md](docs/output-modes.md#português).
 
-## Novidades da 0.5.0
-
-- A **Closer** passa a ser a conversão de IR mais fiel: continua a partir da *Experimental*, põe cada eco na
-  amostra onde encaixa melhor (como as colunas da própria GT-1000) e afina os níveis outra vez. Só envia isso
-  quando fica mesmo mais fiel; senão, o que a *Experimental* encontrou. Veja [Conversão de IR](#conversão-de-ir).
-- **IR compare**, um programa à parte: o seu IR ao lado do que a GT-1000 tocaria com cada conversão, e quão alto
-  fica ao lado das colunas da própria pedaleira. Veja [IR compare](#ir-compare-programa-à-parte).
-
-A nova *Closer* ainda não foi ouvida numa GT-1000: comece com o volume baixo. As versões anteriores estão nas
-[novidades](NEWS.md).
+Estas diferenças são calculadas, não medidas numa pedaleira. Comece com o volume baixo. As versões anteriores
+estão nas [novidades](NEWS.md).
 
 ## O que é preciso
 
@@ -125,7 +121,7 @@ A GT-1000 não guarda o IR: guarda uma imitação feita com filtros, ressonânci
 `.wav` há cinco maneiras de a fazer:
 
 - **Like the original** (como o original): o mesmo resultado que o programa do Windows.
-- **Closer** (mais fiel): a mais fiel, e a mais lenta. Primeiro procura como a *Experimental* (até à 0.5.0),
+- **Closer** (mais fiel): bastante mais fiel do que o original. Primeiro procura como a *Experimental* (até à 0.5.0),
   usando os três filtros que o original deixa sempre vazios nos seus IRs: a maioria das colunas da própria
   pedaleira usa-os (747 de 913 no firmware 4.02). Depois cada eco passa para a amostra onde encaixa melhor
   (as colunas da própria pedaleira também põem ecos em qualquer amostra) e os níveis são afinados outra vez,
@@ -138,11 +134,12 @@ A GT-1000 não guarda o IR: guarda uma imitação feita com filtros, ressonânci
 - **Keep the silence** (manter o silêncio): como a *Closer* antes da afinação, mas um IR RAW mantém o silêncio do início
   (até 5 ms). Serve para misturar na pedaleira dois IRs da mesma sessão. Um IR sem esse silêncio (MPT) é
   convertido como nessa procura. Os mesmos cuidados se aplicam.
-- **Up to 20 ms** (até 20 ms): como a *Closer*, mas os ecos chegam aos 20 ms em vez de 10.4 ms, e pelo menos 4
-  dos 32 ficam sempre depois dos 10.4 ms. Serve para IRs com som tão tarde (sala, microfones afastados); com o
-  microfone perto ganha-se pouco. Demora um pouco mais, e cerca do triplo num IR com muito som tardio. As colunas da própria pedaleira param
-  nos 11.5 ms, por isso **não se sabe se ela toca ecos mais tarde do que isso**: baixe o volume primeiro e
-  carregue-o num lugar de que não precise.
+- **Up to 20 ms** (até 20 ms): parte da mesma procura que a *Closer* e volta a escolher todos os ecos, em qualquer
+  amostra até aos 20 ms em vez de 10.4 ms, guiando-se pelo que se ouve de cada frequência. Com três IRs reais, de
+  0.69 a 0.83 dB do IR contra 0.79 a 0.96 dB da *Closer*; ganha-se mais em IRs com sala ou microfones afastados.
+  Pelo menos 4 dos 32 ecos ficam sempre depois dos 10.4 ms. Demora cerca de um terço a mais, e cerca do triplo num
+  IR com muito som tardio. As colunas da própria pedaleira param nos 11.5 ms, e **ainda não se mediu se ela toca
+  ecos mais tardios**: baixe o volume primeiro e carregue-o num lugar de que não precise.
 
 O silêncio no início de um IR RAW está lá de propósito: é o tempo que o som levou até ao microfone (cerca de
 1 ms por cada 34 cm), para que IRs da mesma sessão se misturem como os microfones reais. A própria GT-1000

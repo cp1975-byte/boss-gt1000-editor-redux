@@ -11,22 +11,18 @@ IR conversion. Nothing of the original editor is included in this project.
 > Independent project, not affiliated with Roland or BOSS. Names belong to their owners. Read the official
 > editor's terms of use before using or sharing this.
 
-## New in 0.5.1
+## New in 0.6.0
 
-- **Closer 0.4** takes the place of *Experimental*: the *Closer* of the first versions (up to 0.4.0), for
-  those who liked it. *Closer* still starts from the same search *Experimental* did.
-- **Faster conversion**: *Closer* and *Keep the silence* take about half the time, with the same result to the
-  last bit (tried on five IRs).
+- **Up to 20 ms**, a new IR conversion, closer to the real IR than *Closer* with three real cabinets: the mean
+  difference went from 0.87 to 0.77 dB, 0.96 to 0.83 dB and 0.79 to 0.69 dB.
+  - The echoes reach 20 ms instead of 10.4 ms, so more of the cabinet and the room is kept.
+  - It goes by what is heard: each pitch counts for as much as it matters in the sound.
+  - It takes IRs of any length and sample rate.
+- **All five conversions in one window** on Windows and Mac, each with a line that explains it.
+- **Output modes, drawn as curves**: what each AIRD OUTPUT SELECT does to the sound. See
+  [docs/output-modes.md](docs/output-modes.md).
 
-## New in 0.5.0
-
-- **Closer** is now the closest IR conversion: it goes on from *Experimental*, moves each echo to the sample
-  that fits best (as the GT-1000's own cabinets do) and tunes the levels again. It only sends that when it
-  really is closer, otherwise what *Experimental* found. See [IR conversion](#ir-conversion).
-- **IR compare**, a separate program: your IR next to what the GT-1000 would play with each conversion, and how
-  loud it is next to the unit's own cabinets. See [IR compare](#ir-compare-a-separate-program).
-
-The new *Closer* hasn't been heard on a GT-1000 yet: start with the volume low. Earlier versions are in the
+These differences are worked out, not measured on a unit. Start with the volume low. Earlier versions are in the
 [news](NEWS.md).
 
 ## What you need
@@ -120,7 +116,7 @@ The GT-1000 doesn't keep the IR: it keeps an imitation made of filters, resonanc
 choose a `.wav`, there are five ways to make it:
 
 - **Like the original**: the same result as the Windows program.
-- **Closer**: the closest, and the slowest. It first searches as *Experimental* did (until 0.5.0), using
+- **Closer**: much closer than the original. It first searches as *Experimental* did (until 0.5.0), using
   the three filters the original always leaves empty in your IRs: most of the unit's own cabinets use them
   (747 of 913 in its firmware 4.02). Then each echo moves to the sample that fits best (the unit's own
   cabinets also put echoes on any sample) and the levels are tuned again, without letting a few deep notches
@@ -133,10 +129,12 @@ choose a `.wav`, there are five ways to make it:
 - **Keep the silence**: like *Closer* before its tuning, but a RAW IR keeps the silence at its start (up to 5 ms).
   Use it to mix two IRs from the same session on the unit. An IR without that silence (MPT) is converted
   as by that search. The same precautions apply.
-- **Up to 20 ms**: like *Closer*, but the echoes reach 20 ms instead of 10.4 ms, and at least 4 of the 32 always
-  come after 10.4 ms. For IRs with sound that late (room, far microphones); a close microphone gains little. It
-  takes a little longer, and about three times as long for an IR with a lot of late sound. The unit's own cabinets stop at 11.5 ms, so **whether the unit plays echoes
-  later than that isn't known**: turn the volume down first, and load it into a slot you don't need.
+- **Up to 20 ms**: starts from the same search as *Closer*, then chooses every echo again, on any sample up to 20 ms
+  instead of 10.4 ms, going by what is heard of each pitch. With three real IRs, 0.69 to 0.83 dB from the IR against
+  0.79 to 0.96 dB for *Closer*; the gain is largest for IRs with room sound or far microphones. At least 4 of the 32
+  echoes always come after 10.4 ms. It takes about a third longer, and about three times as long for an IR with a lot
+  of late sound. The unit's own cabinets stop at 11.5 ms, and **whether the unit plays later echoes hasn't been
+  measured**: turn the volume down first, and load it into a slot you don't need.
 
 The silence at the start of a RAW IR is there on purpose: it is the time the sound took to reach the
 microphone (about 1 ms for every 34 cm), so that IRs from the same session mix like the real microphones.

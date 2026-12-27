@@ -19,7 +19,7 @@ pub const HOST_MARK: &str = "roland.quattro(Win)";
 #[cfg(target_os = "linux")]
 pub const WAYS: &str = "The GT-1000 doesn't keep the IR: it keeps an imitation of it.\n\n\
     \u{2022} Like the original: the same result as the Windows program.\n\
-    \u{2022} Closer: the closest, and the slowest. It searches past the original, also with the three\n\
+    \u{2022} Closer: much closer to the IR. It searches past the original, also with the three\n\
     filters the Windows program leaves empty (most of the unit's own cabinets use them: 747 of 913),\n\
     then moves each echo to the sample that fits best, as in the unit's own cabinets, and tunes the\n\
     levels again. Turn the volume down first.";
@@ -32,8 +32,8 @@ pub const SILENCE: &str = "\u{2022} Keep the silence: like Closer before its las
     microphones did. It leaves out the four resonances, which can't start late, so it may sound a\n\
     little less like the IR. Turn the volume down first.";
 #[cfg(target_os = "linux")]
-pub const LONG: &str = "\u{2022} Up to 20 ms: like Closer, but the echoes reach 20 ms instead of 10.4, and at least 4 of the 32\n\
-    always come after 10.4 ms. For IRs with sound that late (room, far microphones). The unit's own\n\
+pub const LONG: &str = "\u{2022} Up to 20 ms: the closest with the real IRs tried, and the slowest. Like Closer, but the echoes\n\
+    reach 20 ms instead of 10.4, and at least 4 of the 32 always come after 10.4 ms. The unit's own\n\
     cabinets stop at 11.5 ms and this wasn't measured on a unit: turn the volume down first.";
 pub const SHOP: &str = "bosstoneexchange.com";
 /// The block library's button and window, and its ready-made blocks, added to the interface.

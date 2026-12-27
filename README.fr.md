@@ -11,23 +11,18 @@ boutique de sons et la conversion d'IR. Ce projet ne contient rien de l'éditeur
 > Projet indépendant, sans lien avec Roland ni BOSS. Les noms appartiennent à leurs propriétaires. Lisez les
 > conditions d'utilisation de l'éditeur officiel avant d'utiliser ou de partager ce projet.
 
-## Nouveautés de la 0.5.1
+## Nouveautés de la 0.6.0
 
-- **Closer 0.4** prend la place d'*Experimental* : la *Closer* des premières versions (jusqu'à la 0.4.0), pour
-  ceux qui la préféraient. *Closer* repart toujours de la même recherche que faisait *Experimental*.
-- **Conversion plus rapide** : *Closer* et *Keep the silence* prennent à peu près moitié moins de temps, avec
-  le même résultat jusqu'au dernier chiffre (essayé sur cinq IR).
+- **Up to 20 ms** (jusqu'à 20 ms), une nouvelle conversion d'IR, plus proche du vrai IR que *Closer* avec trois
+  baffles réels : la différence moyenne est passée de 0.87 à 0.77 dB, de 0.96 à 0.83 dB et de 0.79 à 0.69 dB.
+  - Les échos vont jusqu'à 20 ms au lieu de 10.4 ms : elle garde plus du baffle et de la pièce.
+  - Elle se guide sur ce qu'on entend : chaque fréquence compte selon son poids dans le son.
+  - Elle accepte des IR de toute durée et de toute fréquence d'échantillonnage.
+- **Les cinq conversions dans une seule fenêtre** sous Windows et Mac, chacune avec une ligne qui l'explique.
+- **Les modes de sortie en courbes** : ce que chaque AIRD OUTPUT SELECT fait au son. Voir
+  [docs/output-modes.md](docs/output-modes.md) (en anglais).
 
-## Nouveautés de la 0.5.0
-
-- **Closer** devient la conversion d'IR la plus fidèle : elle repart d'*Experimental*, place chaque écho sur
-  l'échantillon où il va le mieux (comme les baffles de la GT-1000 elle-même) et règle à nouveau les niveaux.
-  Elle n'envoie cela que si c'est vraiment plus fidèle ; sinon, ce qu'*Experimental* a trouvé. Voir
-  [Conversion d'IR](#conversion-dir).
-- **IR compare**, un programme à part : votre IR à côté de ce que la GT-1000 jouerait avec chaque conversion, et
-  son volume à côté des baffles de la GT-1000 elle-même. Voir [IR compare](#ir-compare-programme-à-part).
-
-La nouvelle *Closer* n'a pas encore été écoutée sur une GT-1000 : commencez avec le volume bas. Les versions
+Ces différences sont calculées, pas mesurées sur un appareil. Commencez avec le volume bas. Les versions
 précédentes sont dans les [nouveautés](NEWS.md).
 
 ## Ce qu'il faut
@@ -127,7 +122,7 @@ La GT-1000 ne garde pas l'IR : elle garde une imitation faite de filtres, de ré
 vous choisissez un `.wav`, il y a cinq façons de la faire :
 
 - **Like the original** (comme l'original) : le même résultat que le programme Windows.
-- **Closer** (plus fidèle) : la plus fidèle, et la plus lente. Elle cherche d'abord comme *Experimental*
+- **Closer** (plus fidèle) : bien plus fidèle que l'original. Elle cherche d'abord comme *Experimental*
   (jusqu'à la 0.5.0), avec les trois filtres que l'original laisse toujours vides pour vos IR : la plupart des
   baffles de la GT-1000 elle-même les utilisent (747 sur 913 dans le firmware 4.02). Puis chaque écho passe à
   l'échantillon où il va le mieux (les baffles de la GT-1000 mettent aussi des échos sur n'importe quel
@@ -141,11 +136,13 @@ vous choisissez un `.wav`, il y a cinq façons de la faire :
 - **Keep the silence** (garder le silence) : comme *Closer* avant son réglage, mais un IR RAW garde le silence du début
   (jusqu'à 5 ms). Elle sert à mélanger sur le pédalier deux IR d'une même session. Un IR sans ce silence
   (MPT) est converti comme par cette recherche. Les mêmes précautions s'appliquent.
-- **Up to 20 ms** (jusqu'à 20 ms) : comme *Closer*, mais les échos vont jusqu'à 20 ms au lieu de 10.4 ms, et au
-  moins 4 des 32 viennent toujours après 10.4 ms. Pour les IR qui ont du son aussi tard (pièce, micros
-  éloignés) ; avec un micro proche, on gagne peu. Elle prend un peu plus de temps, et environ trois fois plus pour un IR avec beaucoup de son tardif. Les baffles de
-  l'appareil s'arrêtent à 11.5 ms, donc **on ne sait pas s'il joue des échos plus tardifs** : baissez d'abord le
-  volume et chargez-le dans un emplacement dont vous n'avez pas besoin.
+- **Up to 20 ms** (jusqu'à 20 ms) : part de la même recherche que *Closer*, puis choisit à nouveau tous les échos, sur
+  n'importe quel échantillon jusqu'à 20 ms au lieu de 10.4 ms, en se guidant sur ce qu'on entend de chaque
+  fréquence. Avec trois IR réels, de 0.69 à 0.83 dB de l'IR contre 0.79 à 0.96 dB pour *Closer* ; on gagne surtout
+  avec les IR qui ont de la pièce ou des micros éloignés. Au moins 4 des 32 échos viennent toujours après 10.4 ms.
+  Elle prend environ un tiers de temps en plus, et environ trois fois plus pour un IR avec beaucoup de son tardif.
+  Les baffles de l'appareil s'arrêtent à 11.5 ms, et **on n'a pas encore mesuré s'il joue des échos plus tardifs** :
+  baissez d'abord le volume et chargez-le dans un emplacement dont vous n'avez pas besoin.
 
 Le silence au début d'un IR RAW est voulu : c'est le temps que le son a mis pour atteindre le micro (environ
 1 ms tous les 34 cm), pour que des IR d'une même session se mélangent comme les vrais micros. La GT-1000

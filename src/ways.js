@@ -5,8 +5,8 @@ window.$$askWay = function () {
     'use strict';
     var ways = [
         ['original', 'Like the original', 'The same result as the Windows program.'],
-        ['closer', 'Closer', 'The closest for most IRs. Echoes up to 10.4 ms.'],
-        ['long', 'Up to 20 ms', 'Like Closer, with echoes up to 20 ms, for IRs with room sound or far microphones. Slower. Not measured on a unit yet.'],
+        ['closer', 'Closer', 'Much closer to the IR than the original. Echoes up to 10.4 ms.'],
+        ['long', 'Up to 20 ms', 'The closest with the real IRs tried, most of all with room sound or far microphones. The slowest. Not measured on a unit yet.'],
         ['early', 'Closer 0.4', 'The Closer of the first versions: quicker, less close.'],
         ['silence', 'Keep the silence', 'Keeps the silence at the start of a RAW IR, to mix IRs from one session. A little less close.']
     ];
