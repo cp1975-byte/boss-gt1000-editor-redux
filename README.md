@@ -13,6 +13,27 @@ IR conversion. Nothing of the original editor is included in this project.
 
 ![The GT-1000 editor open, with the patch's effect chain and the amp settings](docs/images/editor.png)
 
+## Contents
+
+- [New in 0.7.0](#new-in-070)
+- [New in 0.6.0](#new-in-060)
+- [What you need](#what-you-need)
+- [Install](#install)
+- [What has been tested](#what-has-been-tested)
+- [Block library](#block-library)
+- [IR conversion](#ir-conversion)
+  - [IR compare (a separate program)](#ir-compare-a-separate-program)
+  - [Output compare (a separate program)](#output-compare-a-separate-program)
+- [Build from source](#build-from-source)
+
+## New in 0.7.0
+
+- **IR compare and output compare are downloads now**: two programs of their own, in one file for each system. They
+  used to need building from source. Both open files with a button.
+- **Output compare** is new: what each AIRD OUTPUT SELECT does to the sound, up to eight curves over one another, for
+  any amp type. See [Output compare](#output-compare-a-separate-program).
+- **Corrected**: the output mode charts were up to 3.4 dB off, mostly above 2 kHz.
+
 ## New in 0.6.0
 
 - **Up to 20 ms**, a new IR conversion, closer to the real IR than *Closer* with three real cabinets: the mean
@@ -49,6 +70,9 @@ Download the file for your system from [Releases](../../releases). What changed 
 | macOS 11 or newer | `mac.zip` | Extract and open `Boss GT-1000 Editor Redux.app`. |
 
 The Linux files are for 64-bit Intel and AMD computers.
+
+**IR compare** and **output compare** are in a file of their own: `tools-windows.zip`, `tools-mac.zip` or
+`tools-linux.tar.gz`. Extract it and open the one you want; the editor isn't needed.
 
 The program isn't signed, so Windows and Mac warn you the first time. On Windows: *More info → Run anyway*.
 On Mac: *System Settings → Privacy & Security → Open Anyway*.
@@ -160,11 +184,24 @@ start at the beginning. With three real IRs it came about as close to them as *C
 `ir-compare` shows, for one `.wav`, what the GT-1000 would play with each of the five conversions next to
 the IR itself, how far apart they are, and, given the firmware `.zip` from the BOSS site, how loud the result
 is next to the unit's own 740 cabinets. It uses this program's conversion and reads the cabinets from your
-firmware file each time; none of them is in the code. It isn't part of the editor:
+firmware file each time; none of them is in the code. It isn't part of the editor: it comes in the
+`tools` file of the [Releases](../../releases). From source:
 
     cargo run --release --features compare --bin ir-compare -- <ir.wav>
 
 `--report <ir.wav>...` prints the same comparison as text, without a window.
+
+### Output compare (a separate program)
+
+![Output compare: four output modes over one another](docs/images/output-compare.png)
+
+Shows what each AIRD OUTPUT SELECT does to the sound, up to eight at a time: choose the outputs on the left, the amp
+type of the patch, and what to compare them with (RECORDING with SP TYPE OFF, which is flat, or any other output). It
+comes in the same `tools` file.
+
+It needs the GT-1000 firmware 4.02, `gt1000_sys_v402.zip` from the BOSS site, and works the curves out from it each
+time. USER 1, USER 2, LINE/PHONES and BASS AMP NO TWEETER have no curve; pointing at one says why. Not measured on a
+unit. The same curves, all at once: [docs/output-modes.md](docs/output-modes.md).
 
 Details are in [MECHANICS.md](MECHANICS.md).
 

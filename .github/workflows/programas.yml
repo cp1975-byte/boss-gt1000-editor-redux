@@ -83,6 +83,46 @@ jobs:
             mac) ditto -c -k boss-gt1000-editor-redux boss-gt1000-editor-redux-mac.zip ;;
           esac
 
+      - name: IR compare e output compare
+        run: |
+          to="pronto/boss-gt1000-editor-redux-tools"
+          mkdir -p "$to"
+          build() { cargo build --release --locked --features compare --bin ir-compare --bin output-compare "$@"; }
+          case ${{ matrix.system }} in
+            linux)
+              build
+              cp target/release/ir-compare target/release/output-compare "$to/"
+              sudo apt-get install -y libgl1 libegl1 libgl1-mesa-dri libxkbcommon-x11-0
+              for name in ir-compare output-compare; do
+                xvfb-run -a -s "-screen 0 1500x950x24" "$to/$name" --screenshot "$RUNNER_TEMP/$name.png"
+                test -s "$RUNNER_TEMP/$name.png"
+              done ;;
+            windows)
+              build
+              cp target/release/ir-compare.exe "$to/IR compare.exe"
+              cp target/release/output-compare.exe "$to/Output compare.exe"
+              "$to/IR compare.exe" --help
+              "$to/Output compare.exe" --help ;;
+            mac)
+              build --target aarch64-apple-darwin --target x86_64-apple-darwin
+              for name in ir-compare output-compare; do
+                case $name in ir-compare) title="IR compare" ;; *) title="Output compare" ;; esac
+                app="$to/$title.app"
+                mkdir -p "$app/Contents/MacOS"
+                sed -e "s/Boss GT-1000 Editor Redux/$title/" -e "s/>boss-gt1000-editor-redux</>$name</" ci/Info.plist > "$app/Contents/Info.plist"
+                lipo -create -output "$app/Contents/MacOS/$name" target/{aarch64,x86_64}-apple-darwin/release/$name
+                codesign --force --sign - "$app"
+                "$app/Contents/MacOS/$name" --help
+              done ;;
+          esac
+          PYTHONUTF8=1 $(command -v python3 || echo python) ci/licences.py "$to/LICENSES.txt" --features compare
+          cd pronto
+          case ${{ matrix.system }} in
+            linux) tar czf boss-gt1000-editor-redux-tools-linux.tar.gz boss-gt1000-editor-redux-tools ;;
+            windows) 7z a boss-gt1000-editor-redux-tools-windows.zip boss-gt1000-editor-redux-tools ;;
+            mac) ditto -c -k boss-gt1000-editor-redux-tools boss-gt1000-editor-redux-tools-mac.zip ;;
+          esac
+
       - name: Pacotes .deb, .rpm e pacman
         if: matrix.system == 'linux'
         env:
