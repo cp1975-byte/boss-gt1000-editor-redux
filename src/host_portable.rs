@@ -323,20 +323,20 @@ fn choose(window: &Window, calls: &Calls, live: &Live, config: &Path, task: &Tas
 /// How to convert a recording; nothing when the person closed or cancelled a question. The
 /// system's message has room for three buttons, so the other ways are more questions.
 fn ask_how_to_convert(window: &Window) -> Option<Way> {
-    let closer = ask(window, WAYS, "Use the closer conversion?", ["Closer", "Like the original"])?;
+    let closer = ask(window, WAYS, "Use the closer conversion? (Up to 20 ms and its other variants are asked next.)", ["Closer", "Like the original"])?;
     if !closer {
         return Some(Way::Original);
+    }
+    let long = ask(window, &LONG.replace('\n', " "), "Let the echoes reach 20 ms?", ["Up to 20 ms", "Closer"])?;
+    if long {
+        return Some(Way::Long);
     }
     let early = ask(window, &EARLY.replace('\n', " "), "Use the Closer of version 0.4?", ["Closer 0.4", "Closer"])?;
     if early {
         return Some(Way::EarlyCloser);
     }
     let silence = ask(window, &SILENCE.replace('\n', " "), "Keep the silence at the start of a RAW IR?", ["Keep the silence", "Closer"])?;
-    if silence {
-        return Some(Way::KeepSilence);
-    }
-    let long = ask(window, &LONG.replace('\n', " "), "Let the echoes reach 20 ms?", ["Up to 20 ms", "Closer"])?;
-    Some(if long { Way::Long } else { Way::Closer })
+    Some(if silence { Way::KeepSilence } else { Way::Closer })
 }
 
 /// Whether the person picked the first of two buttons; nothing when they cancelled.
