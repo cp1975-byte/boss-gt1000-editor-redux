@@ -121,6 +121,8 @@ Le chargement dans une GT-1000 connectée n'a pas encore été essayé sur un ap
 La GT-1000 ne garde pas l'IR : elle garde une imitation faite de filtres, de résonances et d'échos. Quand
 vous choisissez un `.wav`, il y a cinq façons de la faire :
 
+<img src="docs/images/ir-conversion.png" alt="La fenêtre avec les cinq conversions, chacune avec une ligne qui l'explique" width="480">
+
 - **Like the original** (comme l'original) : le même résultat que le programme Windows.
 - **Closer** (plus fidèle) : bien plus fidèle que l'original. Elle cherche d'abord comme *Experimental*
   (jusqu'à la 0.5.0), avec les trois filtres que l'original laisse toujours vides pour vos IR : la plupart des
@@ -155,6 +157,8 @@ Pour le garder, *Keep the silence* commence les échos plus tard et laisse de c�
 commencent toujours au début. Avec trois IR réels, elle est restée à peu près aussi fidèle que *Closer* en 0.4.0.
 
 ### IR compare (programme à part)
+
+![IR compare : un IR à côté de ce que la GT-1000 jouerait avec chaque conversion](docs/images/ir-compare.png)
 
 `ir-compare` montre, pour un `.wav`, ce que la GT-1000 jouerait avec chacune des cinq conversions à côté de
 l'IR lui-même, leur écart, et, avec le `.zip` du firmware du site BOSS, le volume du résultat à côté des 740
