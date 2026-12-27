@@ -156,6 +156,8 @@ firmware file each time; none of them is in the code. It isn't part of the edito
 
 Details are in [MECHANICS.md](MECHANICS.md).
 
+What each output mode (AIRD OUTPUT SELECT) does to the sound, as curves: [docs/output-modes.md](docs/output-modes.md).
+
 ## Build from source
 
 With [Rust](https://rustup.rs) installed: `cargo build --release`. The program is in `target/release`.
