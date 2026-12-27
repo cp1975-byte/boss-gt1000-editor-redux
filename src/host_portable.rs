@@ -332,7 +332,11 @@ fn ask_how_to_convert(window: &Window) -> Option<Way> {
         return Some(Way::EarlyCloser);
     }
     let silence = ask(window, &SILENCE.replace('\n', " "), "Keep the silence at the start of a RAW IR?", ["Keep the silence", "Closer"])?;
-    Some(if silence { Way::KeepSilence } else { Way::Closer })
+    if silence {
+        return Some(Way::KeepSilence);
+    }
+    let long = ask(window, &LONG.replace('\n', " "), "Let the echoes reach 20 ms?", ["Up to 20 ms", "Closer"])?;
+    Some(if long { Way::Long } else { Way::Closer })
 }
 
 /// Whether the person picked the first of two buttons; nothing when they cancelled.

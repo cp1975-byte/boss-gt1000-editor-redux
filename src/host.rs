@@ -136,16 +136,18 @@ impl Host {
         const CLOSER: c_int = 2;
         const EARLY_CLOSER: c_int = 3;
         const SILENT: c_int = 4;
+        const LONG_ECHOES: c_int = 5;
         let g = &self.gtk;
         let d = (g.gtk_dialog_new)();
         (g.gtk_window_set_title)(d, c"Convert IR".as_ptr());
         (g.gtk_window_set_transient_for)(d, self.window);
         (g.gtk_window_set_modal)(d, 1);
         (g.gtk_window_set_resizable)(d, 0);
-        let words = cs(&format!("{WAYS}\n{EARLY}\n{SILENCE}"));
+        let words = cs(&format!("{WAYS}\n{EARLY}\n{SILENCE}\n{LONG}"));
         let label = (g.gtk_label_new)(words.as_ptr());
         (g.gtk_container_set_border_width)((g.gtk_dialog_get_content_area)(d), 18);
         (g.gtk_container_add)((g.gtk_dialog_get_content_area)(d), label);
+        (g.gtk_dialog_add_button)(d, c"Up to 20 ms".as_ptr(), LONG_ECHOES);
         (g.gtk_dialog_add_button)(d, c"Keep the silence".as_ptr(), SILENT);
         (g.gtk_dialog_add_button)(d, c"Closer 0.4".as_ptr(), EARLY_CLOSER);
         (g.gtk_dialog_add_button)(d, c"Like the original".as_ptr(), ORIGINAL);
@@ -159,6 +161,7 @@ impl Host {
             CLOSER => Some(Way::Closer),
             EARLY_CLOSER => Some(Way::EarlyCloser),
             SILENT => Some(Way::KeepSilence),
+            LONG_ECHOES => Some(Way::Long),
             _ => None,
         }
     }

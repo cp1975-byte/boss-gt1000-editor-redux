@@ -122,7 +122,7 @@ Carregar numa GT-1000 ligada ainda não foi experimentado numa pedaleira.
 ## Conversão de IR
 
 A GT-1000 não guarda o IR: guarda uma imitação feita com filtros, ressonâncias e ecos. Ao escolher um
-`.wav` há quatro maneiras de a fazer:
+`.wav` há cinco maneiras de a fazer:
 
 - **Like the original** (como o original): o mesmo resultado que o programa do Windows.
 - **Closer** (mais fiel): a mais fiel, e a mais lenta. Primeiro procura como a *Experimental* (até à 0.5.0),
@@ -138,6 +138,11 @@ A GT-1000 não guarda o IR: guarda uma imitação feita com filtros, ressonânci
 - **Keep the silence** (manter o silêncio): como a *Closer* antes da afinação, mas um IR RAW mantém o silêncio do início
   (até 5 ms). Serve para misturar na pedaleira dois IRs da mesma sessão. Um IR sem esse silêncio (MPT) é
   convertido como nessa procura. Os mesmos cuidados se aplicam.
+- **Up to 20 ms** (até 20 ms): como a *Closer*, mas os ecos chegam aos 20 ms em vez de 10.4 ms, e pelo menos 8
+  dos 32 ficam sempre depois dos 10.4 ms. Serve para IRs com som tão tarde (sala, microfones afastados); com o
+  microfone perto ganha-se pouco. Demora cerca de mais metade do tempo. As colunas da própria pedaleira param
+  nos 11.5 ms, por isso **não se sabe se ela toca ecos mais tarde do que isso**: baixe o volume primeiro e
+  carregue-o num lugar de que não precise.
 
 O silêncio no início de um IR RAW está lá de propósito: é o tempo que o som levou até ao microfone (cerca de
 1 ms por cada 34 cm), para que IRs da mesma sessão se misturem como os microfones reais. A própria GT-1000
@@ -150,7 +155,7 @@ começam sempre no início. Com três IRs reais ficou mais ou menos tão fiel co
 
 ### IR compare (programa à parte)
 
-O `ir-compare` mostra, para um `.wav`, o que a GT-1000 tocaria com cada uma das quatro conversões ao lado do
+O `ir-compare` mostra, para um `.wav`, o que a GT-1000 tocaria com cada uma das cinco conversões ao lado do
 próprio IR, quanto se afastam, e, com o `.zip` do firmware do site da BOSS, quão alto fica o resultado ao lado
 das 740 colunas da própria pedaleira. Usa a conversão deste programa e lê as colunas do seu ficheiro de
 firmware de cada vez; nenhuma está no código. Não faz parte do editor (está em inglês):

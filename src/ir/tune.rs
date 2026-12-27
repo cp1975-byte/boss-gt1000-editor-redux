@@ -269,7 +269,7 @@ fn power_at(x: &[f64], rate: f64, f: f64) -> f64 {
 
 /// Mean difference in dB, 60 Hz-10 kHz, between what `sent` plays and the recording, once their
 /// overall levels are matched.
-fn apart(sent: &[f32], x: &[f64], rate: f64) -> f64 {
+pub(super) fn apart(sent: &[f32], x: &[f64], rate: f64) -> f64 {
     let pitches: Vec<f64> = (0..CHECKED).map(|i| 60.0 * (10000.0f64 / 60.0).powf(i as f64 / (CHECKED - 1) as f64)).collect();
     let played = played_db(sent, &pitches);
     let heard: Vec<f64> = pitches.iter().map(|&f| 0.5 * DB * power_at(x, rate, f).max(1e-30).ln()).collect();
@@ -370,7 +370,8 @@ pub(super) fn tune(job: &Job, sent: &[f32], x: &[f64], rate: f64) -> Result<Vec<
         smooth_weight: 1.0,
         wave: Vec::new(),
     };
-    let p = Problem { wave: (0..ECHO_SPAN).map(|n| p.turns.iter().map(|w| (w * n as f64).sin_cos()).collect()).collect(), ..p };
+    let span = job.way.span();
+    let p = Problem { wave: (0..span).map(|n| p.turns.iter().map(|w| (w * n as f64).sin_cos()).collect()).collect(), ..p };
     let stop = || if job.cancelled.load(Relaxed) { Err(Refused::Cancelled) } else { Ok(()) };
 
     let mut s = State { places, x: levels.into_iter().chain(ring_levels).chain([0.0]).collect() };
@@ -394,9 +395,11 @@ pub(super) fn tune(job: &Job, sent: &[f32], x: &[f64], rate: f64) -> Result<Vec<
         for k in 0..s.places.len() {
             stop()?;
             let now = s.places[k] as i64;
+            // An echo that has to be late stays late.
+            let from = if job.way.late() > 0 && s.places[k] >= ECHO_SPAN { ECHO_SPAN as i64 } else { 0 };
             let places: Vec<usize> = (-6..=6)
                 .map(|step| now + step)
-                .filter(|&place| place >= 0 && place < ECHO_SPAN as i64 && !s.places.contains(&(place as usize)))
+                .filter(|&place| place >= from && place < span as i64 && !s.places.contains(&(place as usize)))
                 .map(|place| place as usize)
                 .collect();
             // Every place is tried at once, on its own processor; the first best one wins, as it

@@ -122,7 +122,7 @@ Cargar en una GT-1000 conectada todavía no se ha probado en una unidad.
 ## Conversión de IR
 
 La GT-1000 no guarda el IR: guarda una imitación hecha con filtros, resonancias y ecos. Al elegir un `.wav`
-hay cuatro maneras de hacerla:
+hay cinco maneras de hacerla:
 
 - **Like the original** (como el original): el mismo resultado que el programa de Windows.
 - **Closer** (más fiel): la más fiel, y la más lenta. Primero busca como *Experimental* (hasta la 0.5.0),
@@ -138,6 +138,11 @@ hay cuatro maneras de hacerla:
 - **Keep the silence** (mantener el silencio): como *Closer* antes del ajuste, pero un IR RAW mantiene el silencio del
   principio (hasta 5 ms). Sirve para mezclar en la pedalera dos IR de la misma sesión. Un IR sin ese
   silencio (MPT) se convierte como en esa búsqueda. Se aplican las mismas precauciones.
+- **Up to 20 ms** (hasta 20 ms): como *Closer*, pero los ecos llegan a 20 ms en vez de 10.4 ms, y al menos 8 de
+  los 32 quedan siempre después de 10.4 ms. Sirve para IR con sonido tan tarde (sala, micrófonos lejanos); con
+  el micrófono cerca se gana poco. Tarda más o menos la mitad más. Los altavoces de la propia unidad paran en
+  11.5 ms, así que **no se sabe si reproduce ecos más tardíos**: baje el volumen primero y cárguelo en un lugar
+  que no necesite.
 
 El silencio al principio de un IR RAW está a propósito: es el tiempo que tardó el sonido en llegar al micrófono
 (alrededor de 1 ms por cada 34 cm), para que los IR de la misma sesión se mezclen como los micrófonos reales.
@@ -150,7 +155,7 @@ empiezan siempre al principio. Con tres IR reales quedó más o menos igual de f
 
 ### IR compare (programa aparte)
 
-`ir-compare` muestra, para un `.wav`, lo que la GT-1000 tocaría con cada una de las cuatro conversiones junto
+`ir-compare` muestra, para un `.wav`, lo que la GT-1000 tocaría con cada una de las cinco conversiones junto
 al propio IR, cuánto se alejan y, con el `.zip` del firmware de la web de BOSS, lo alto que queda el resultado
 junto a los 740 altavoces de la propia pedalera. Usa la conversión de este programa y lee los altavoces de su
 archivo de firmware cada vez; ninguno está en el código. No forma parte del editor (está en inglés):

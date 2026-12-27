@@ -18,7 +18,7 @@ mod single;
 
 use std::path::{Path, PathBuf};
 
-const USAGE: &str = "Usage: boss-gt1000-editor-redux [--program <editor.exe|installer.exe|download.zip>] [--screenshot <image.png>] [--convert-ir <sound.wav> <output.bin>]";
+const USAGE: &str = "Usage: boss-gt1000-editor-redux [--program <editor.exe|installer.exe|download.zip>] [--screenshot <image.png>] [--convert-ir <sound.wav> <output.bin>] [--convert-ir-20ms <sound.wav> <output.bin>]";
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -27,9 +27,10 @@ fn main() {
         match a.as_str() {
             "--screenshot" => shot = Some(PathBuf::from(args.next().unwrap_or_else(|| fail(USAGE)))),
             "--program" => program = Some(PathBuf::from(args.next().unwrap_or_else(|| fail(USAGE)))),
-            "--convert-ir" => match (args.next(), args.next()) {
+            "--convert-ir" | "--convert-ir-20ms" => match (args.next(), args.next()) {
                 (Some(input), Some(output)) => {
-                    if let Err(e) = ir::convert_file(Path::new(&input), Path::new(&output)) {
+                    let way = if a == "--convert-ir-20ms" { ir::Way::Long } else { ir::Way::Original };
+                    if let Err(e) = ir::convert_file(Path::new(&input), Path::new(&output), way) {
                         fail(&e)
                     }
                     return;

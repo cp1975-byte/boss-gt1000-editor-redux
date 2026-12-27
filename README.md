@@ -117,7 +117,7 @@ Loading into a connected GT-1000 hasn't been tried on a unit yet.
 ## IR conversion
 
 The GT-1000 doesn't keep the IR: it keeps an imitation made of filters, resonances and echoes. When you
-choose a `.wav`, there are four ways to make it:
+choose a `.wav`, there are five ways to make it:
 
 - **Like the original**: the same result as the Windows program.
 - **Closer**: the closest, and the slowest. It first searches as *Experimental* did (until 0.5.0), using
@@ -133,6 +133,10 @@ choose a `.wav`, there are four ways to make it:
 - **Keep the silence**: like *Closer* before its tuning, but a RAW IR keeps the silence at its start (up to 5 ms).
   Use it to mix two IRs from the same session on the unit. An IR without that silence (MPT) is converted
   as by that search. The same precautions apply.
+- **Up to 20 ms**: like *Closer*, but the echoes reach 20 ms instead of 10.4 ms, and at least 8 of the 32 always
+  come after 10.4 ms. For IRs with sound that late (room, far microphones); a close microphone gains little. It
+  takes about half as long again. The unit's own cabinets stop at 11.5 ms, so **whether the unit plays echoes
+  later than that isn't known**: turn the volume down first, and load it into a slot you don't need.
 
 The silence at the start of a RAW IR is there on purpose: it is the time the sound took to reach the
 microphone (about 1 ms for every 34 cm), so that IRs from the same session mix like the real microphones.
@@ -145,7 +149,7 @@ start at the beginning. With three real IRs it came about as close to them as *C
 
 ### IR compare (a separate program)
 
-`ir-compare` shows, for one `.wav`, what the GT-1000 would play with each of the four conversions next to
+`ir-compare` shows, for one `.wav`, what the GT-1000 would play with each of the five conversions next to
 the IR itself, how far apart they are, and, given the firmware `.zip` from the BOSS site, how loud the result
 is next to the unit's own 740 cabinets. It uses this program's conversion and reads the cabinets from your
 firmware file each time; none of them is in the code. It isn't part of the editor:

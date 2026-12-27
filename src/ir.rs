@@ -38,6 +38,10 @@ const LOG_FLOOR: f64 = -110.0;
 /// What an error starts from before anything was tried.
 const WORST: f64 = 1000.0;
 const ECHO_SPAN: usize = 999;
+/// The 20 ms way's echoes stay below this many samples at `RATE` (20 ms), and at least `LATE` of
+/// them come after `ECHO_SPAN`, where the other ways stop.
+const LONG_SPAN: usize = 1920;
+const LATE: usize = 8;
 const ECHO_STEP: usize = 7;
 const ECHOES: usize = 32;
 
@@ -161,6 +165,20 @@ pub enum Way {
     KeepSilence,
     /// The closer way of 0.4.0 and before: the closer search alone, inside what the original sends.
     EarlyCloser,
+    /// The closer way with echoes up to 20 ms, some of them always past where the others stop.
+    Long,
+}
+
+impl Way {
+    /// Echoes stay below this many samples.
+    fn span(self) -> usize {
+        if self == Way::Long { LONG_SPAN } else { ECHO_SPAN }
+    }
+
+    /// How many echoes have to come after `ECHO_SPAN`.
+    fn late(self) -> usize {
+        if self == Way::Long { LATE } else { 0 }
+    }
 }
 
 #[derive(Default)]
@@ -194,7 +212,7 @@ impl Job {
             now = match self.way {
                 Way::Original => now,
                 // The closer way tunes for a few seconds more after the experimental search.
-                Way::Closer => (now + 4 * polished) / 5 * 9 / 10,
+                Way::Closer | Way::Long => (now + 4 * polished) / 5 * 9 / 10,
                 Way::Experimental | Way::KeepSilence => (now + 4 * polished) / 5,
                 Way::EarlyCloser => (now + polished) / 2,
             }
@@ -763,8 +781,8 @@ fn convert(job: &Job, input: &Path) -> Result<Vec<u8>, Refused> {
     let silence = ((skipped as f64 * RATE / rate).round() as usize).min(SILENCE_MOST);
     let keeps = job.way == Way::KeepSilence && silence >= SILENCE_LEAST;
     let way = if job.way == Way::KeepSilence && !keeps { Way::Experimental } else { job.way };
-    // The closer way tunes against the recording as it is.
-    let recording = if way == Way::Closer { x.clone() } else { Vec::new() };
+    // The closer way and the 20 ms one tune against the recording as it is.
+    let recording = if matches!(way, Way::Closer | Way::Long) { x.clone() } else { Vec::new() };
     job.enter(1)?;
     let x = resample(job, x, rate)?;
     job.enter(2)?;
@@ -796,6 +814,12 @@ fn convert(job: &Job, input: &Path) -> Result<Vec<u8>, Refused> {
     if way == Way::EarlyCloser {
         let sent = layout(&closer::improve(job, &goal, fit(job, &goal, bright)?, ECHO_SPAN, true)?);
         keep(Way::EarlyCloser, &sent);
+        return Ok(bytes(sent));
+    }
+    if way == Way::Long {
+        let first = layout(&closer::improve(job, &goal, fit(job, &goal, bright)?, way.span(), true)?);
+        let sent = tune::tune(job, &first, &recording, rate)?;
+        keep(way, &sent);
         return Ok(bytes(sent));
     }
     // The closer way starts from the experimental way's result, found again only if needed.
@@ -917,8 +941,8 @@ pub fn response(sent: &[f32], pitches: &[f32]) -> Vec<f32> {
 }
 
 /// For the command line: the same conversion, waited for.
-pub fn convert_file(input: &Path, output: &Path) -> Result<(), String> {
-    let data = convert(&Job::default(), input).map_err(|e| match e {
+pub fn convert_file(input: &Path, output: &Path, way: Way) -> Result<(), String> {
+    let data = convert(&Job { way, ..Job::default() }, input).map_err(|e| match e {
         Refused::NotFound => format!("Couldn't read {}.", input.display()),
         _ => "This sound file can't be used: it must be an 8, 16, 24 or 32-bit .wav, mono or stereo.".to_string(),
     })?;
@@ -1181,6 +1205,48 @@ mod tests {
         let (before, after) = (curve(&start), curve(&sent));
         assert!((low(&before) - low(&after)).abs() < 0.3, "{} then {} dB", low(&before), low(&after));
         assert!(apart(&after) <= apart(&before) + 0.05, "{} then {} dB", apart(&before), apart(&after));
+    }
+
+    /// The 20 ms way always puts echoes past where the others stop, never past 20 ms, and keeps
+    /// the form of what the unit takes, even for a sound that is over long before.
+    #[test]
+    fn long_way_reaches_past_the_others() {
+        let mpt: Vec<f64> = (0..4000).map(|i| i as f64).map(|i| 0.5 * (-i / 150.0).exp() * (i / 40.0).cos()).collect();
+        let path = std::env::temp_dir().join(format!("boss-gt1000-editor-redux-long-{}.wav", std::process::id()));
+        std::fs::write(&path, wav(3, 32, 1, 96000, &mpt.iter().flat_map(|v| (*v as f32).to_le_bytes()).collect::<Vec<_>>())).unwrap();
+        let data = convert(&Job { way: Way::Long, ..Job::default() }, &path).unwrap();
+        std::fs::remove_file(&path).ok();
+        let sent: Vec<f32> = data.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
+        assert_eq!(sent.len(), 119);
+        assert!(sent.iter().all(|v| v.is_finite()));
+        assert!(sent[55..87].iter().all(|l| l.abs() <= 1.3));
+        let at: Vec<usize> = sent[87..].iter().map(|p| (p * 16384.0).round() as usize).collect();
+        assert!(at.windows(2).all(|p| p[0] < p[1]), "{at:?}");
+        assert!(at.iter().all(|p| *p < LONG_SPAN), "{at:?}");
+        assert!(at.iter().filter(|p| **p >= ECHO_SPAN).count() >= LATE, "{at:?}");
+    }
+
+    /// Not part of the usual run: the closer and 20 ms ways for each .wav named in `IRS` (with :).
+    #[test]
+    #[ignore]
+    fn judge_the_long_way() {
+        for name in std::env::var("IRS").unwrap().split(':') {
+            let (x, rate, _) = left_channel(&std::fs::read(name).unwrap(), Way::Closer).unwrap();
+            let (goal, _) = target(&resample(&Job::default(), x.clone(), rate).unwrap());
+            for way in [Way::Closer, Way::Long] {
+                let started = std::time::Instant::now();
+                let data = convert(&Job { way, ..Job::default() }, Path::new(name)).unwrap();
+                let sent: Vec<f32> = data.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
+                let at: Vec<usize> = sent[87..].iter().map(|p| (p * 16384.0).round() as usize).collect();
+                let late = at.iter().filter(|p| **p >= ECHO_SPAN).count();
+                println!(
+                    "{name} {way:?}: {:.2} dB from the IR, last echo {:.1} ms, {late} late, {:.4} in time, {:.0} s",
+                    tune::apart(&sent, &x, rate), *at.last().unwrap() as f64 / 96.0,
+                    distance(&played(&sent, goal.len()), &goal) / goal.iter().map(|v| v * v).sum::<f64>(),
+                    started.elapsed().as_secs_f64()
+                );
+            }
+        }
     }
 
     #[test]

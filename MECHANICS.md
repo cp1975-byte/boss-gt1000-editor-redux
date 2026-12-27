@@ -491,6 +491,31 @@ as in the original. It can't be kept cleanly in those numbers:
   be placed later (factory cabinets put them as far as sample 1107), but then the resonances would sound
   before the cabinet itself, or would have to be left out, which makes the imitation less close.
 
+### Echoes up to 20 ms (own choice)
+
+*Up to 20 ms* is the closer conversion with its echo limit moved from sample 999 to 1920 (20 ms at 96 kHz), in
+the search and in the tuning. The 119 numbers have room for it: an echo's place is sent as sample / 16384.
+
+- At least 8 of the 32 echoes come after sample 998 (10.4 ms). Without that rule, one of the recordings below
+  ended at 4.5 ms: the search only goes late when it helps. The tuning doesn't bring them back.
+- It never falls back on the original's or *Closer*'s result, whose echoes end sooner. Its own is remembered apart.
+- **Whether the unit plays an echo that late isn't known.** The factory records stop at sample 1107 (11.5 ms),
+  so the delay line is at least that long; its real length wasn't found. A unit with a shorter one could leave
+  the late echoes out or play them at another time.
+- The resonances already ring for up to 230 ms in every way; this is only about the echoes.
+
+Computed for three recordings made for this test, not real cabinets (48 kHz, 24-bit; mean difference in dB, 60 Hz
+to 10 kHz, and last echo):
+
+| Recording | Closer | Up to 20 ms, no rule | Up to 20 ms, at least 8 late |
+|---|---|---|---|
+| Reflections up to 3.3 ms | 0.35, 9.8 ms | 0.26, 4.5 ms | 0.34, 19.2 ms |
+| Reflections up to 2.6 ms | 0.29, 9.0 ms | 0.25, 16.4 ms | 0.29, 20.0 ms |
+| Reflections up to 17.5 ms | 1.94, 10.4 ms | 0.72, 19.2 ms | 0.72, 19.2 ms |
+
+So it helps when the recording has sound after 10 ms, and gains little otherwise. It took about 1.5 times as long
+as *Closer* (89 to 97 s against 56 to 67 s on two processors).
+
 ### Keeping the silence (own choice)
 
 The fourth way, *Keep the silence*, leaves the resonances out so that the silence can be kept:

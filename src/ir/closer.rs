@@ -91,7 +91,7 @@ pub(super) fn weights(power: impl Iterator<Item = f64> + Clone, quiet: f64) -> V
 
 /// The recording's level at each pitch compared.
 pub(super) fn levels(goal: &[f64]) -> Vec<f32> {
-    Goal::new(goal, ECHO_SPAN, true).sound.iter().map(|c| c.along(*c).sqrt() as f32).collect()
+    Goal::new(goal, ECHO_SPAN, true, 0).sound.iter().map(|c| c.along(*c).sqrt() as f32).collect()
 }
 
 /// The sums of `solve` that go over every place: for each pitch, what each place has in common
@@ -129,6 +129,8 @@ struct Goal {
     across: (Vec<f64>, Vec<f64>),
     /// Whether the four resonances are used.
     rings: bool,
+    /// At least this many echoes come after `ECHO_SPAN`.
+    late: usize,
     /// How far each choice of settings already tried came: searches try many twice.
     tried: Mutex<HashMap<Settings, f64>>,
 }
@@ -146,7 +148,7 @@ type Levels = Vec<f64>;
 
 impl Goal {
     /// Echoes go up to `span` samples.
-    fn new(goal: &[f64], span: usize, rings: bool) -> Self {
+    fn new(goal: &[f64], span: usize, rings: bool, late: usize) -> Self {
         let turn = |i: usize| 2.0 * PI / RATE * LOWEST * (HIGHEST / LOWEST).powf(i as f64 / (PITCHES - 1) as f64);
         let turns: Vec<f64> = (0..PITCHES).map(turn).collect();
         let at = |w: f64, n: usize| {
@@ -169,6 +171,7 @@ impl Goal {
             weight: weights(sound.iter().map(power), QUIET),
             places,
             rings,
+            late,
             tried: Mutex::new(HashMap::new()),
             sound,
         }
@@ -277,12 +280,16 @@ impl Goal {
         let mut taken = vec![false; parts];
         let mut levels = Vec::with_capacity(picks);
         let mut before = vec![zero; parts];
+        // The first place after `ECHO_SPAN`, and how many echoes still have to go there.
+        let (after, mut owed) = (ECHO_SPAN.div_ceil(ECHO_STEP), self.late);
         for step in 0..picks {
             let helps = |k: usize| missing[k] * missing[k] / own[k];
             let k = if self.rings && step < 4 {
                 places + step
             } else {
-                let free = (0..places).filter(|k| !taken[*k]);
+                // The last ones go there when the search hasn't put enough there by itself.
+                let from = if owed > 0 && picks - step <= owed { after } else { 0 };
+                let free = (from..places).filter(|k| !taken[*k]);
                 free.max_by(|a, b| helps(*a).total_cmp(&helps(*b))).unwrap()
             };
             let size = own[k].max(calm).sqrt();
@@ -301,6 +308,9 @@ impl Goal {
                 missing[c] -= v * go;
             }
             row[k] = size;
+            if (after..places).contains(&k) {
+                owed = owed.saturating_sub(1);
+            }
             chosen.push(k);
             taken[k] = true;
             levels.push(go);
@@ -415,7 +425,7 @@ impl Dice {
 /// A fit at least as close as `fit`, by this module's measure, with echoes up to `span` samples.
 /// Without `rings` it leaves the four resonances silent and searches again from the start.
 pub(super) fn improve(job: &Job, goal: &[f64], fit: Fit, span: usize, rings: bool) -> Result<Fit, Refused> {
-    let goal = Goal::new(goal, span, rings);
+    let goal = Goal::new(goal, span, rings, job.way.late());
     let places = goal.places.len();
     let [(hf, hq, _), (pf, pq, pg), (sf, sq, sg)] = fit.settings;
     let r = &fit.rings;
@@ -454,7 +464,11 @@ pub(super) fn improve(job: &Job, goal: &[f64], fit: Fit, span: usize, rings: boo
     }
     let mut before: Levels = (0..places).map(|k| fit.echoes.get(k * ECHO_STEP).copied().unwrap_or(0.0)).collect();
     before.extend(r.iter().map(|r| r.level));
-    if rings && best.error >= goal.error(&goal.shape(&start), &before) {
+    // The original's result has no late echoes, so the 20 ms way can't fall back on it.
+    if job.way.late() > 0 && !best.error.is_finite() {
+        return Err(Refused::Unsupported);
+    }
+    if rings && job.way.late() == 0 && best.error >= goal.error(&goal.shape(&start), &before) {
         return Ok(fit);
     }
     let [high_pass, peak, shelf] = filters(&best.settings);

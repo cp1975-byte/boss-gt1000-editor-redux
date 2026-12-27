@@ -124,7 +124,7 @@ Le chargement dans une GT-1000 connectée n'a pas encore été essayé sur un ap
 ## Conversion d'IR
 
 La GT-1000 ne garde pas l'IR : elle garde une imitation faite de filtres, de résonances et d'échos. Quand
-vous choisissez un `.wav`, il y a quatre façons de la faire :
+vous choisissez un `.wav`, il y a cinq façons de la faire :
 
 - **Like the original** (comme l'original) : le même résultat que le programme Windows.
 - **Closer** (plus fidèle) : la plus fidèle, et la plus lente. Elle cherche d'abord comme *Experimental*
@@ -141,6 +141,11 @@ vous choisissez un `.wav`, il y a quatre façons de la faire :
 - **Keep the silence** (garder le silence) : comme *Closer* avant son réglage, mais un IR RAW garde le silence du début
   (jusqu'à 5 ms). Elle sert à mélanger sur le pédalier deux IR d'une même session. Un IR sans ce silence
   (MPT) est converti comme par cette recherche. Les mêmes précautions s'appliquent.
+- **Up to 20 ms** (jusqu'à 20 ms) : comme *Closer*, mais les échos vont jusqu'à 20 ms au lieu de 10.4 ms, et au
+  moins 8 des 32 viennent toujours après 10.4 ms. Pour les IR qui ont du son aussi tard (pièce, micros
+  éloignés) ; avec un micro proche, on gagne peu. Elle prend environ moitié plus de temps. Les baffles de
+  l'appareil s'arrêtent à 11.5 ms, donc **on ne sait pas s'il joue des échos plus tardifs** : baissez d'abord le
+  volume et chargez-le dans un emplacement dont vous n'avez pas besoin.
 
 Le silence au début d'un IR RAW est voulu : c'est le temps que le son a mis pour atteindre le micro (environ
 1 ms tous les 34 cm), pour que des IR d'une même session se mélangent comme les vrais micros. La GT-1000
@@ -154,7 +159,7 @@ commencent toujours au début. Avec trois IR réels, elle est restée à peu pr�
 
 ### IR compare (programme à part)
 
-`ir-compare` montre, pour un `.wav`, ce que la GT-1000 jouerait avec chacune des quatre conversions à côté de
+`ir-compare` montre, pour un `.wav`, ce que la GT-1000 jouerait avec chacune des cinq conversions à côté de
 l'IR lui-même, leur écart, et, avec le `.zip` du firmware du site BOSS, le volume du résultat à côté des 740
 baffles de la GT-1000 elle-même. Il utilise la conversion de ce programme et lit les baffles dans votre fichier
 de firmware à chaque fois ; aucun n'est dans le code. Il ne fait pas partie de l'éditeur (il est en anglais) :
