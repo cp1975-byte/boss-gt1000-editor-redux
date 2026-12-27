@@ -579,7 +579,7 @@ dependencies = [
 
 [[package]]
 name = "boss-gt1000-editor-redux"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "dirs",
  "eframe",

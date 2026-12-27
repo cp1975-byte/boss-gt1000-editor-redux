@@ -13,6 +13,27 @@ boutique de sons et la conversion d'IR. Ce projet ne contient rien de l'éditeur
 
 ![L'éditeur de la GT-1000 ouvert, avec la chaîne d'effets du patch et les réglages de l'ampli](docs/images/editor.png)
 
+## Sommaire
+
+- [Nouveautés de la 0.7.0](#nouveautés-de-la-070)
+- [Nouveautés de la 0.6.0](#nouveautés-de-la-060)
+- [Ce qu'il faut](#ce-quil-faut)
+- [Installer](#installer)
+- [Ce qui a été testé](#ce-qui-a-été-testé)
+- [Bibliothèque de blocs](#bibliothèque-de-blocs)
+- [Conversion d'IR](#conversion-dir)
+  - [IR compare (programme à part)](#ir-compare-programme-à-part)
+  - [Output compare (programme à part)](#output-compare-programme-à-part)
+- [Compiler depuis le code](#compiler-depuis-le-code)
+
+## Nouveautés de la 0.7.0
+
+- **IR compare et output compare se téléchargent** : ce sont deux programmes à part, dans un seul fichier pour chaque
+  système. Avant, il fallait les compiler. Les deux ouvrent les fichiers avec un bouton.
+- **Output compare** est nouveau : ce que chaque AIRD OUTPUT SELECT fait au son, jusqu'à huit courbes superposées, avec
+  n'importe quel type d'ampli. Voir [Output compare](#output-compare-programme-à-part).
+- **Corrigé** : les graphiques des modes de sortie se trompaient jusqu'à 3.4 dB, surtout au-dessus de 2 kHz.
+
 ## Nouveautés de la 0.6.0
 
 - **Up to 20 ms** (jusqu'à 20 ms), une nouvelle conversion d'IR, plus proche du vrai IR que *Closer* avec trois
@@ -49,6 +70,9 @@ Téléchargez le fichier de votre système dans [Releases](../../releases). Ce q
 | macOS 11 ou plus récent | `mac.zip` | Extraire et ouvrir `Boss GT-1000 Editor Redux.app`. |
 
 Les fichiers pour Linux sont destinés aux ordinateurs Intel et AMD 64 bits.
+
+**IR compare** et **output compare** sont dans un fichier à part : `tools-windows.zip`, `tools-mac.zip` ou
+`tools-linux.tar.gz`. Extrayez-le et ouvrez celui que vous voulez ; l'éditeur n'est pas nécessaire.
 
 Le programme n'est pas signé : Windows et Mac affichent donc un avertissement la première fois. Sous
 Windows : *Informations complémentaires → Exécuter quand même*. Sur Mac : *Réglages Système →
@@ -169,11 +193,24 @@ commencent toujours au début. Avec trois IR réels, elle est restée à peu pr�
 `ir-compare` montre, pour un `.wav`, ce que la GT-1000 jouerait avec chacune des cinq conversions à côté de
 l'IR lui-même, leur écart, et, avec le `.zip` du firmware du site BOSS, le volume du résultat à côté des 740
 baffles de la GT-1000 elle-même. Il utilise la conversion de ce programme et lit les baffles dans votre fichier
-de firmware à chaque fois ; aucun n'est dans le code. Il ne fait pas partie de l'éditeur (il est en anglais) :
+de firmware à chaque fois ; aucun n'est dans le code. Il ne fait pas partie de l'éditeur (il est en anglais). Il est dans le fichier `tools` des
+[Releases](../../releases). Depuis le code :
 
     cargo run --release --features compare --bin ir-compare -- <ir.wav>
 
 `--report <ir.wav>...` écrit la même comparaison en texte, sans fenêtre.
+
+### Output compare (programme à part)
+
+![Output compare : quatre modes de sortie superposés](docs/images/output-compare.png)
+
+Montre ce que chaque AIRD OUTPUT SELECT fait au son, jusqu'à huit à la fois : choisissez les sorties à gauche, le type
+d'ampli du patch et avec quoi les comparer (RECORDING avec SP TYPE OFF, qui est plat, ou toute autre sortie). Il vient
+dans le même fichier `tools`.
+
+Il a besoin du firmware 4.02 de la GT-1000, `gt1000_sys_v402.zip` du site de BOSS, et calcule les courbes à partir de
+lui à chaque fois. USER 1, USER 2, LINE/PHONES et BASS AMP NO TWEETER n'ont pas de courbe ; en pointer un dit pourquoi.
+Pas mesuré sur un appareil. Les mêmes courbes, toutes ensemble : [docs/output-modes.md](docs/output-modes.md) (en anglais).
 
 Les détails sont dans [MECHANICS.md](MECHANICS.md) (en anglais).
 

@@ -52,7 +52,8 @@ fn inflate_zip_entry(zip: &[u8]) -> Result<Vec<u8>, String> {
     Err("no firmware .bin inside the zip".into())
 }
 
-fn tar_member<'a>(tar: &'a [u8], part: &str) -> Option<&'a [u8]> {
+/// One of the parts `unpack` gives, by a piece of its name.
+pub fn tar_member<'a>(tar: &'a [u8], part: &str) -> Option<&'a [u8]> {
     let mut at = 0usize;
     while at + 512 <= tar.len() {
         let h = &tar[at..at + 512];
@@ -112,9 +113,14 @@ fn find_table(c1a: &[u8]) -> Option<(usize, usize)> {
     (best.1 >= 20).then_some((best.0 * 4, best.1))
 }
 
-pub fn load(path: &Path) -> Result<Factory, String> {
+/// The firmware's parts, one after another, from the .zip or the .bin inside it.
+pub fn unpack(path: &Path) -> Result<Vec<u8>, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("couldn't open {}: {e}", path.display()))?;
-    let tar = if bytes.starts_with(b"PK") { inflate_zip_entry(&bytes)? } else { bytes };
+    if bytes.starts_with(b"PK") { inflate_zip_entry(&bytes) } else { Ok(bytes) }
+}
+
+pub fn load(path: &Path) -> Result<Factory, String> {
+    let tar = unpack(path)?;
     let c1a = tar_member(&tar, "C1A").ok_or("no C1A part in the firmware")?;
     let (offset, count) = find_table(c1a).ok_or("no cabinet table in the firmware")?;
     let mut unique: Vec<Vec<f32>> = Vec::new();

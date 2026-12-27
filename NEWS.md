@@ -1,5 +1,29 @@
 # News
 
+## 0.7.0
+
+**English**
+
+- **IR compare and output compare are downloads now**: two programs of their own, in one file for each system. They
+  used to need building from source. Both open files with a button.
+- **Output compare** is new: what each AIRD OUTPUT SELECT does to the sound, up to eight curves over one another, for
+  any amp type. See [Output compare](https://github.com/cp1975-byte/boss-gt1000-editor-redux/blob/main/README.md#output-compare-a-separate-program).
+- **Corrected**: the output mode charts were up to 3.4 dB off, mostly above 2 kHz.
+
+The files whose names have `tools` in them are the two comparison programs; the others are the editor, which
+hasn't changed since 0.6.0.
+
+**Português**
+
+- **O IR compare e o output compare já se descarregam**: são dois programas à parte, num só ficheiro para cada
+  sistema. Antes era preciso compilá-los. Ambos abrem ficheiros com um botão.
+- O **output compare** é novo: o que cada AIRD OUTPUT SELECT faz ao som, até oito curvas umas sobre as outras, com
+  qualquer tipo de amp. Veja [Output compare](https://github.com/cp1975-byte/boss-gt1000-editor-redux/blob/main/README.pt.md#output-compare-programa-à-parte).
+- **Corrigido**: os gráficos dos modos de saída erravam até 3.4 dB, sobretudo acima dos 2 kHz.
+
+Os ficheiros com `tools` no nome são os dois programas de comparação; os outros são o editor, que não mudou desde
+a 0.6.0.
+
 ## 0.6.0
 
 **English**
